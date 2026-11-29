@@ -227,3 +227,17 @@ For **scientific bugs** (wrong potency calculation, wrong decision), this is cri
 ## Recognition
 
 All contributors are credited in [CHANGELOG.md](CHANGELOG.md). Scientific contributors (those who add or verify kinetic parameters) will be acknowledged in the research paper acknowledgements section.
+
+---
+
+## AI Usage Policy
+
+AI-assisted contributions are welcome in ColdGuard, provided the contributor stays fully responsible for the work:
+
+- **Understand and test what you submit.** Run the code and the test suite yourself before opening a pull request. You should be able to explain every change you make.
+- **Disclose meaningful AI assistance** in the pull request description (which tool, and what it helped with).
+- **Verify scientific content against primary sources.** Arrhenius parameters, stability data, thresholds and citations must never be taken from an AI tool without checking the original literature, because errors here can affect real vaccine decisions.
+- **No unreviewed bulk or auto-generated pull requests.** Low-effort, mass-produced or unexplained submissions will be closed.
+- Maintainers may ask you to walk through your changes; pull requests that the author cannot explain may be declined.
+
+These rules apply to everyone, including Winter of Code Social participants. Contributors who knowingly break them may have their contribution declined and may be reported to the programme organisers.
