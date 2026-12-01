@@ -1,5 +1,8 @@
 """parse_csv_log must cope with the exports real loggers and spreadsheets produce."""
 import io
+import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pytest
@@ -90,3 +93,64 @@ def test_non_numeric_temperature_names_the_row(tmp_path):
 def test_empty_file_is_a_value_error(tmp_path):
     with pytest.raises(ValueError):
         parse_text("", tmp_path=tmp_path)
+
+
+def test_naive_timestamps_ignore_tz_env_and_default_to_kolkata(tmp_path, monkeypatch):
+    csv_text = "timestamp,temperature_celsius\n2024-07-01T08:00:00,5.0\n2024-07-01T09:00:00,5.5\n"
+    path = tmp_path / "naive.csv"
+    path.write_text(csv_text, encoding="utf-8")
+
+    try:
+        monkeypatch.setenv("TZ", "UTC")
+        if hasattr(time, "tzset"):
+            time.tzset()
+        ts_under_utc, _ = parse_csv_log(path)
+
+        monkeypatch.setenv("TZ", "America/New_York")
+        if hasattr(time, "tzset"):
+            time.tzset()
+        ts_under_ny, _ = parse_csv_log(path)
+    finally:
+        monkeypatch.undo()
+        if hasattr(time, "tzset"):
+            time.tzset()
+
+    expected_first = datetime(2024, 7, 1, 8, 0, tzinfo=ZoneInfo("Asia/Kolkata")).timestamp()
+    assert np.allclose(ts_under_utc, ts_under_ny)
+    assert ts_under_utc[0] == pytest.approx(expected_first)
+
+    ts_explicit_ny, _ = parse_csv_log(path, tz="America/New_York")
+    expected_ny = datetime(2024, 7, 1, 8, 0, tzinfo=ZoneInfo("America/New_York")).timestamp()
+    assert ts_explicit_ny[0] == pytest.approx(expected_ny)
+
+
+def test_explicit_offsets_are_unaffected_by_tz(tmp_path, monkeypatch):
+    csv_text = (
+        "timestamp,temperature_celsius\n"
+        "2024-07-01T08:00:00Z,5.0\n"
+        "2024-07-01T14:30:00+05:30,5.5\n"
+    )
+    path = tmp_path / "offsets.csv"
+    path.write_text(csv_text, encoding="utf-8")
+
+    try:
+        monkeypatch.setenv("TZ", "America/New_York")
+        if hasattr(time, "tzset"):
+            time.tzset()
+        ts_ist, _ = parse_csv_log(path, tz="Asia/Kolkata")
+        ts_la, _ = parse_csv_log(path, tz="America/Los_Angeles")
+    finally:
+        monkeypatch.undo()
+        if hasattr(time, "tzset"):
+            time.tzset()
+
+    assert np.allclose(ts_ist, ts_la)
+    assert ts_ist[0] == pytest.approx(datetime.fromisoformat("2024-07-01T08:00:00+00:00").timestamp())
+    assert ts_ist[1] == pytest.approx(datetime.fromisoformat("2024-07-01T14:30:00+05:30").timestamp())
+
+
+def test_invalid_tz_raises_value_error(tmp_path):
+    path = tmp_path / "log.csv"
+    path.write_text("timestamp,temperature_celsius\n2024-01-01T00:00:00,5.0\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Unknown timezone"):
+        parse_csv_log(path, tz="Not/A_Real_Zone")
