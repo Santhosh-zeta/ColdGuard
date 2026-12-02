@@ -16,12 +16,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 # Allow importing from repo root
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from api.jobs import JobManager
 from core import __version__
 from core.export import to_dhis2_payload
 from core.utils import parse_csv_log, parse_timezone, run_analysis
@@ -360,6 +361,91 @@ def get_vaccine(key: str):
         freeze_sensitive=params.freeze_sensitive,
     )
 
+class JobBatchRequest(BaseModel):
+    """Request model for POST /jobs (supports large district-scale batches)."""
+    batch: List[BatchItem] = Field(..., min_length=1, max_length=5000)
+    n_mc_samples: int = Field(1000, ge=100, le=100000)
+    logger_accuracy_c: float = Field(0.5, ge=0.1, le=2.0)
+    tz: str = Field(
+        "Asia/Kolkata",
+        description="IANA timezone used to interpret naive CSV timestamps",
+    )
+
+    @field_validator("tz")
+    @classmethod
+    def validate_tz(cls, v):
+        parse_timezone(v)
+        return v
+
+
+class JobSubmitResponse(BaseModel):
+    job_id: str
+    status: str
+    created_at: str
+    expires_at: str
+
+
+class JobProgress(BaseModel):
+    completed: int
+    total: int
+    percent: float
+
+
+class JobStatusResponse(BaseModel):
+    job_id: str
+    status: str
+    progress: JobProgress
+    created_at: str
+    updated_at: str
+    expires_at: str
+    results: Optional[List[dict]] = None
+    summary: Optional[dict] = None
+    error: Optional[str] = None
+
+
+job_manager = JobManager(worker_fn=_analyse_batch_item)
+
+
+@app.post(
+    "/jobs",
+    response_model=JobSubmitResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    tags=["analysis"],
+)
+def submit_job(request: JobBatchRequest):
+    """
+    Submit a large batch of CSV temperature logs for asynchronous analysis.
+
+    Returns a ``job_id`` immediately. Poll ``GET /jobs/{job_id}`` for progress
+    and results, or ``DELETE /jobs/{job_id}`` to cancel.
+    """
+    record = job_manager.submit(request.batch, request)
+    return JobSubmitResponse(
+        job_id=record["job_id"],
+        status=record["status"],
+        created_at=record["created_at"],
+        expires_at=record["expires_at"],
+    )
+
+
+@app.get("/jobs/{job_id}", response_model=JobStatusResponse, tags=["analysis"])
+def get_job_status(job_id: str):
+    """Retrieve status, progress, and (when completed) results for an async job."""
+    record = job_manager.get_job(job_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Job not found or expired")
+    return JobStatusResponse(**record)
+
+
+@app.delete("/jobs/{job_id}", response_model=JobStatusResponse, tags=["analysis"])
+def cancel_job(job_id: str):
+    """Cancel a queued or running async batch job."""
+    record = job_manager.cancel_job(job_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Job not found or expired")
+    return JobStatusResponse(**record)
+
+
 @app.get("/health", response_model=HealthResponse, tags=["metadata"])
 def health():
     """Health check endpoint."""
@@ -376,6 +462,9 @@ async def root():
         "endpoints": {
             "POST /analyse": "Analyze vaccine potency from temperature log",
             "POST /batch-analyse": "Analyse multiple CSV logs in one request",
+            "POST /jobs": "Submit a large batch for async analysis",
+            "GET /jobs/{job_id}": "Poll async job progress and results",
+            "DELETE /jobs/{job_id}": "Cancel an async batch job",
             "GET /vaccines": "List all supported vaccines",
             "GET /vaccines/{key}": "Get full kinetic parameters for a specific vaccine",
             "GET /health": "Health check",

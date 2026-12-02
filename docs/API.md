@@ -533,3 +533,30 @@ Derive pre-exponential A from labeled shelf-life specification.
 
 ### `monte_carlo_potency_distribution(timestamps, temperatures_C, vaccine_params, n_samples, ...) -> np.ndarray`
 Run Monte Carlo uncertainty propagation. Returns array of potency samples.
+
+---
+
+## Async Batch Jobs (REST API)
+
+For large district-scale audits (up to 5,000 lots per request), use the asynchronous job endpoints instead of synchronous `POST /batch-analyse`:
+
+- `POST /jobs` — Submit a batch of CSV logs. Returns `202 Accepted` with `job_id`, `status: "queued"`, `created_at`, and `expires_at`.
+- `GET /jobs/{job_id}` — Poll job status (`queued`, `running`, `completed`, `cancelled`, `failed`), progress (`completed`, `total`, `percent`), and `results` + `summary` once completed. Returns `404` if not found or expired.
+- `DELETE /jobs/{job_id}` — Cancel a queued or running job. Returns `404` if not found or expired.
+
+### Configuration
+
+- `COLDGUARD_JOB_TTL_SECONDS` (default: `3600`) — Time-to-live in seconds before completed/cancelled job results are purged.
+- `COLDGUARD_JOB_WORKERS` (default: `2`) — Worker pool size for the in-process `ProcessPoolExecutor`.
+- `COLDGUARD_JOB_BACKEND` (default: `process`) — Execution backend (`process` or `thread`).
+
+### Privacy & Data Retention
+
+By default, all job state and results are held **in-memory only** and expire automatically after `COLDGUARD_JOB_TTL_SECONDS`. No CSV payloads, facility labels, or patient data are written to disk or emitted in job logs.
+
+### Load Testing Notes
+
+When benchmarking `POST /jobs` with `locust` or `k6`:
+- Keep `n_mc_samples` at `1000` (default) for throughput testing; Monte Carlo sampling dominates CPU time.
+- Tune `COLDGUARD_JOB_WORKERS` to match available CPU cores.
+- Monitor memory usage if submitting multiple 5,000-lot batches concurrently, and lower `COLDGUARD_JOB_TTL_SECONDS` if results are retrieved immediately after completion.
