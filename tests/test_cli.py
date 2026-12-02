@@ -177,12 +177,12 @@ def test_validate_only_rejects_unusable_csvs(tmp_path):
     assert short_data["num_readings"] == 1
 
 
-def test_tz_flag_documented_in_help_and_controls_naive_timestamps(tmp_path, monkeypatch):
+def test_tz_flag_documented_in_help_and_controls_naive_timestamps(tmp_path):
     help_run = run_cli("--help")
     assert help_run.returncode == 0
     assert "--tz" in help_run.stdout
 
-    # Two readings 1h apart in naive local time vs a DST transition in America/New_York
+    # Two readings 2h apart in naive local time vs a DST transition in America/New_York
     csv_path = tmp_path / "dst.csv"
     csv_path.write_text(
         "timestamp,temperature_celsius\n"
@@ -191,9 +191,7 @@ def test_tz_flag_documented_in_help_and_controls_naive_timestamps(tmp_path, monk
         encoding="utf-8",
     )
 
-    monkeypatch.setenv("TZ", "UTC")
     r_utc_env = run_cli("-i", str(csv_path), "--validate-only", "--json", env={"TZ": "UTC"})
-    monkeypatch.setenv("TZ", "America/New_York")
     r_ny_env = run_cli("-i", str(csv_path), "--validate-only", "--json", env={"TZ": "America/New_York"})
     assert r_utc_env.returncode == 0, r_utc_env.stderr
     assert r_ny_env.returncode == 0, r_ny_env.stderr

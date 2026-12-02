@@ -247,6 +247,48 @@ def test_batch_accepts_semicolon_decimal_comma_csv(client):
     assert r.json()["results"][0]["status"] == "ok"
 
 
+def test_batch_tz_defaults_to_kolkata_and_forwards_override(client, monkeypatch):
+    """Optional BatchRequest.tz controls naive CSV timestamp interpretation."""
+    import time
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    dst_csv = (
+        "timestamp,temperature_celsius\n"
+        "2024-11-03T00:30:00,5.0\n"
+        "2024-11-03T02:30:00,5.5\n"
+    )
+    payload = {"batch": [{"vaccine": "DPT", "csv_data": dst_csv}], "n_mc_samples": 100}
+
+    try:
+        monkeypatch.setenv("TZ", "UTC")
+        if hasattr(time, "tzset"):
+            time.tzset()
+        r_default = client.post("/batch-analyse", json=payload)
+    finally:
+        monkeypatch.undo()
+        if hasattr(time, "tzset"):
+            time.tzset()
+
+    assert r_default.status_code == 200
+    seg_default = r_default.json()["results"][0]["analysis"]["segment_attribution"][0]
+    assert seg_default["duration_hours"] == pytest.approx(2.0)
+    assert seg_default["start_ts"] == pytest.approx(
+        datetime(2024, 11, 3, 0, 30, tzinfo=ZoneInfo("Asia/Kolkata")).timestamp()
+    )
+
+    r_ny = client.post("/batch-analyse", json={**payload, "tz": "America/New_York"})
+    assert r_ny.status_code == 200
+    seg_ny = r_ny.json()["results"][0]["analysis"]["segment_attribution"][0]
+    assert seg_ny["duration_hours"] == pytest.approx(3.0)
+    assert seg_ny["start_ts"] == pytest.approx(
+        datetime(2024, 11, 3, 0, 30, tzinfo=ZoneInfo("America/New_York")).timestamp()
+    )
+
+    r_bad = client.post("/batch-analyse", json={**payload, "tz": "Not/A_Real_Zone"})
+    assert r_bad.status_code == 422
+
+
 # ---------------------------------------------------------------------------
 # GET /vaccines/{key}
 # ---------------------------------------------------------------------------

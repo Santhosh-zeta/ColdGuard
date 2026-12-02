@@ -65,6 +65,14 @@ def _detect_delimiter(text: str) -> str:
     return best if counts[best] > 0 else ","
 
 
+def parse_timezone(tz: str) -> ZoneInfo:
+    """Resolve an IANA timezone name or raise a clear ``ValueError``."""
+    try:
+        return ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError, TypeError) as exc:
+        raise ValueError(f"Unknown timezone {tz!r}") from exc
+
+
 def _parse_csv_timestamp(raw: Any, zone: ZoneInfo) -> float:
     dt = dtparser.parse(str(raw))
     if dt.tzinfo is None:
@@ -108,10 +116,7 @@ def parse_csv_log(
         Messages name the columns that were found or the offending row, so
         the user can fix the file.
     """
-    try:
-        zone = ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError, TypeError) as exc:
-        raise ValueError(f"Unknown timezone {tz!r}") from exc
+    zone = parse_timezone(tz)
 
     text, label = _read_text(filepath)
     delimiter = _detect_delimiter(text)

@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core import __version__
 from core.export import to_dhis2_payload
-from core.utils import parse_csv_log, run_analysis
+from core.utils import parse_csv_log, parse_timezone, run_analysis
 from core.vaccine_params import VACCINE_DB
 
 app = FastAPI(
@@ -213,6 +213,16 @@ class BatchRequest(BaseModel):
     batch: List[BatchItem] = Field(..., min_length=1, max_length=100)
     n_mc_samples: int = Field(1000, ge=100, le=100000)
     logger_accuracy_c: float = Field(0.5, ge=0.1, le=2.0)
+    tz: str = Field(
+        "Asia/Kolkata",
+        description="IANA timezone used to interpret naive CSV timestamps",
+    )
+
+    @field_validator("tz")
+    @classmethod
+    def validate_tz(cls, v):
+        parse_timezone(v)
+        return v
 
 
 class BatchResponse(BaseModel):
@@ -229,7 +239,7 @@ def _analyse_batch_item(index: int, item: BatchItem, req: BatchRequest) -> dict:
         return {**base, "status": "error",
                 "error": f"Unknown vaccine. Must be one of: {', '.join(VACCINE_DB)}"}
     try:
-        ts, temps = parse_csv_log(io.StringIO(item.csv_data))
+        ts, temps = parse_csv_log(io.StringIO(item.csv_data), tz=req.tz)
         if len(ts) < 2:
             raise ValueError("At least 2 temperature readings required")
         result = run_analysis(
