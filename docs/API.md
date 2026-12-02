@@ -325,7 +325,7 @@ Returns the service name, version, the path to the interactive docs, and a short
 
 ## `POST /batch-analyse`
 
-Analyse many lots in one request (hospital audits, CI pipelines). Each item carries CSV text with a timestamp column and a temperature column. Items are processed independently: a bad item is returned with `"status": "error"` and does not fail the batch. Up to 100 items per request.
+Analyse many lots in one request (hospital audits, CI pipelines). Each item carries CSV text with a timestamp column and a temperature column. Pass an optional top-level `tz` IANA timezone (default `"Asia/Kolkata"`) to control how naive CSV timestamps are interpreted. Items are processed independently: a bad item is returned with `"status": "error"` and does not fail the batch. Up to 100 items per request.
 
 ```bash
 curl -X POST http://localhost:8000/batch-analyse \
@@ -495,9 +495,9 @@ Each element of `segment_attribution` is a dict:
 
 ## Parsing utilities
 
-### `parse_csv_log(filepath) -> (timestamps, temperatures_C)`
+### `parse_csv_log(filepath, tz="Asia/Kolkata") -> (timestamps, temperatures_C)`
 
-Parse a CSV with columns `timestamp` (ISO-8601 or Unix) and `temperature_celsius`.
+Parse a CSV with columns `timestamp` (ISO-8601 or Unix) and `temperature_celsius`. Naive timestamps (without an explicit UTC offset) are interpreted in `tz` (default `"Asia/Kolkata"`).
 
 ### `parse_json_log(data_dict) -> (timestamps, temperatures_C)`
 

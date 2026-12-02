@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 from pathlib import Path
 from typing import IO, Any, Dict, List, Optional, Tuple, Union
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
 import pandas as pd
@@ -64,11 +65,36 @@ def _detect_delimiter(text: str) -> str:
     return best if counts[best] > 0 else ","
 
 
-def parse_csv_log(filepath: Union[str, Path, IO]) -> Tuple[np.ndarray, np.ndarray]:
+def parse_timezone(tz: str) -> ZoneInfo:
+    """Resolve an IANA timezone name or raise a clear ``ValueError``."""
+    try:
+        return ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError, TypeError) as exc:
+        raise ValueError(f"Unknown timezone {tz!r}") from exc
+
+
+def _parse_csv_timestamp(raw: Any, zone: ZoneInfo) -> float:
+    dt = dtparser.parse(str(raw))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=zone)
+    return dt.timestamp()
+
+
+def parse_csv_log(
+    filepath: Union[str, Path, IO], tz: str = "Asia/Kolkata"
+) -> Tuple[np.ndarray, np.ndarray]:
     """Parse a temperature log CSV (a path or an open text/binary file object).
 
     Expected columns: ``timestamp`` (ISO-8601 or Unix) and a temperature column
     (``temperature_celsius``, or any column name containing ``temp``).
+
+    Parameters
+    ----------
+    filepath : str, Path, or file-like object
+        CSV path or open text/binary stream.
+    tz : str, default ``"Asia/Kolkata"``
+        IANA timezone used to interpret naive timestamps. Timestamps with an
+        explicit UTC offset (such as ``Z`` or ``+05:30``) keep their offset.
 
     Handles the common export variants automatically:
 
@@ -86,9 +112,12 @@ def parse_csv_log(filepath: Union[str, Path, IO]) -> Tuple[np.ndarray, np.ndarra
     Raises
     ------
     ValueError
-        If the file cannot be parsed. Messages name the columns that were found
-        or the offending row, so the user can fix the file.
+        If the file cannot be parsed or *tz* is not a valid IANA timezone.
+        Messages name the columns that were found or the offending row, so
+        the user can fix the file.
     """
+    zone = parse_timezone(tz)
+
     text, label = _read_text(filepath)
     delimiter = _detect_delimiter(text)
     try:
@@ -122,7 +151,7 @@ def parse_csv_log(filepath: Union[str, Path, IO]) -> Tuple[np.ndarray, np.ndarra
         timestamps = ts_raw.values.astype(float)
     else:
         timestamps = np.array(
-            [dtparser.parse(str(t)).timestamp() for t in ts_raw], dtype=float
+            [_parse_csv_timestamp(t, zone) for t in ts_raw], dtype=float
         )
 
     # Temperatures: numbers as-is; text columns may use a decimal comma ("5,2").

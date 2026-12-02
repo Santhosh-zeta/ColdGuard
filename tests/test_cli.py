@@ -175,3 +175,31 @@ def test_validate_only_rejects_unusable_csvs(tmp_path):
     short_data = json.loads(r_short.stdout)
     assert short_data["usable"] is False
     assert short_data["num_readings"] == 1
+
+
+def test_tz_flag_documented_in_help_and_controls_naive_timestamps(tmp_path):
+    help_run = run_cli("--help")
+    assert help_run.returncode == 0
+    assert "--tz" in help_run.stdout
+
+    # Two readings 2h apart in naive local time vs a DST transition in America/New_York
+    csv_path = tmp_path / "dst.csv"
+    csv_path.write_text(
+        "timestamp,temperature_celsius\n"
+        "2024-11-03T00:30:00,5.0\n"
+        "2024-11-03T02:30:00,5.5\n",
+        encoding="utf-8",
+    )
+
+    r_utc_env = run_cli("-i", str(csv_path), "--validate-only", "--json", env={"TZ": "UTC"})
+    r_ny_env = run_cli("-i", str(csv_path), "--validate-only", "--json", env={"TZ": "America/New_York"})
+    assert r_utc_env.returncode == 0, r_utc_env.stderr
+    assert r_ny_env.returncode == 0, r_ny_env.stderr
+    # Default Asia/Kolkata has no DST, so 00:30 -> 02:30 is always 2.0h regardless of TZ env
+    assert json.loads(r_utc_env.stdout)["time_span_hours"] == pytest.approx(2.0)
+    assert json.loads(r_ny_env.stdout)["time_span_hours"] == pytest.approx(2.0)
+
+    # Passing --tz America/New_York crosses the fall-back DST boundary (3.0h elapsed)
+    r_ny_flag = run_cli("-i", str(csv_path), "--validate-only", "--json", "--tz", "America/New_York")
+    assert r_ny_flag.returncode == 0, r_ny_flag.stderr
+    assert json.loads(r_ny_flag.stdout)["time_span_hours"] == pytest.approx(3.0)

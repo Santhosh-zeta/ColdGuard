@@ -171,6 +171,12 @@ PYTHONPATH=. python coldguard_cli.py \
     --input data/raw/extended_excursion_25c.csv \
     --vaccine OPV \
     --output report.json
+
+# Interpret naive CSV timestamps in a specific IANA timezone (default: Asia/Kolkata)
+PYTHONPATH=. python coldguard_cli.py \
+    --input data/raw/demo_dpt_power_outage.csv \
+    --vaccine DPT \
+    --tz UTC
 ```
 
 ### Python API

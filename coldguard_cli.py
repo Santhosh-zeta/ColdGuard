@@ -165,6 +165,8 @@ def main():
                         help="Logger uncertainty in °C (default 0.5)")
     parser.add_argument("--seed", type=int, default=None, metavar="N",
                         help="RNG seed for reproducible results")
+    parser.add_argument("--tz", default="Asia/Kolkata", metavar="ZONE",
+                        help="IANA timezone for naive timestamps in CSV logs (default: Asia/Kolkata)")
     parser.add_argument("--output", "-o", metavar="FILE",
                         help="Write full JSON result to FILE instead of stdout summary")
     parser.add_argument("--json", action="store_true",
@@ -188,7 +190,7 @@ def main():
         sys.exit(1)
 
     try:
-        timestamps, temperatures = parse_csv_log(str(csv_path))
+        timestamps, temperatures = parse_csv_log(str(csv_path), tz=args.tz)
     except Exception as exc:
         if args.validate_only and (args.json or args.output):
             err_report = {
