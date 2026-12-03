@@ -9,6 +9,7 @@ import ta from "../i18n/ta";
 import bn from "../i18n/bn";
 import te from "../i18n/te";
 import kn from "../i18n/kn";
+import or from "../i18n/or";
 
 const flattenKeys = (obj, prefix = "") =>
   Object.entries(obj).flatMap(([key, value]) =>
@@ -19,7 +20,7 @@ const flattenKeys = (obj, prefix = "") =>
 
 const EN_KEYS = new Set(flattenKeys(en));
 
-const LANGUAGES = { hi, ta, bn, te, kn };
+const LANGUAGES = { hi, ta, bn, te, kn, or };
 
 describe("i18n key parity with en", () => {
   it("en defines a non-empty key set", () => {
