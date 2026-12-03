@@ -14,7 +14,7 @@
 [![Lint](https://github.com/Santhosh-zeta/ColdGuard/actions/workflows/lint.yml/badge.svg)](https://github.com/Santhosh-zeta/ColdGuard/actions/workflows/lint.yml)
 [![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20%7C%20CLI-8b5cf6.svg)]()
 [![Offline](https://img.shields.io/badge/Works-Offline-f59e0b.svg)]()
-[![Languages](https://img.shields.io/badge/Language-EN%20%7C%20हिन्दी%20%7C%20தமிழ்%20%7C%20বাংলা%20%7C%20తెలుగు%20%7C%20ಕನ್ನಡ-ef4444.svg)](mobile_app/src/i18n/)
+[![Languages](https://img.shields.io/badge/Language-EN%20%7C%20हिन्दी%20%7C%20தமிழ்%20%7C%20বাংলা%20%7C%20తెలుగు%20%7C%20ಕನ್ನಡ%20%7C%20ଓଡ଼ିଆ-ef4444.svg)](mobile_app/src/i18n/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Good first issues](https://img.shields.io/github/issues/Santhosh-zeta/ColdGuard/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Santhosh-zeta/ColdGuard/labels/good%20first%20issue)
 [![Contributors](https://img.shields.io/github/contributors/Santhosh-zeta/ColdGuard?color=0ea5e9)](https://github.com/Santhosh-zeta/ColdGuard/graphs/contributors)
@@ -331,7 +331,7 @@ ColdGuard/
 │       ├── engine/arrhenius.js     Full offline JS engine (1000-sample MC)
 │       ├── screens/                Input · Processing · Results screens
 │       ├── components/             DecisionBanner · PotencyChart · Timeline
-│       └── i18n/                   English · Hindi · Tamil · Bengali · Telugu · Kannada translations
+│       └── i18n/                   English · Hindi · Tamil · Bengali · Telugu · Kannada · Odia translations
 │
 ├── 🔬 simulation/                  Protocol comparison study
 │   ├── cold_chain_generator.py     District · PHC · Outreach profiles
@@ -407,7 +407,7 @@ timeline
         CLI + CI pipeline        : GitHub Actions
         REST API                 : FastAPI wrapper (/analyse, /vaccines, /health)
         12 vaccines              : DPT OPV MMR BCG HepB IPV Rotavirus PCV YF JE Typhoid MenA
-        6 languages              : English Hindi Tamil Telugu Bengali Kannada
+        7 languages              : English Hindi Tamil Telugu Bengali Kannada Odia
         Freeze damage model      : First-order kinetics accumulator
         QR code scanner          : Camera-based logger ID scan
         PDF report               : Shareable audit-trail report

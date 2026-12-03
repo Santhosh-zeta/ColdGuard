@@ -27,8 +27,8 @@ def parse_js_dict_keys(file_path):
 
 
 def test_i18n_files_exist():
-    """Verify that en.js, hi.js, ta.js, bn.js, te.js, and kn.js all exist."""
-    for lang in ["en", "hi", "ta", "bn", "te", "kn"]:
+    """Verify that en.js, hi.js, ta.js, bn.js, te.js, kn.js, and or.js all exist."""
+    for lang in ["en", "hi", "ta", "bn", "te", "kn", "or"]:
         path = os.path.join(I18N_DIR, f"{lang}.js")
         assert os.path.isfile(path), f"Missing translation file: {path}"
 
@@ -121,36 +121,61 @@ def test_kannada_medical_translations():
     assert kannada_range_match is not None, "kn.js does not contain Kannada Unicode characters"
 
 
+def test_odia_keys_match_english():
+    """Verify that all keys in en.js are implemented in or.js."""
+    en_keys, en_vax, _ = parse_js_dict_keys(os.path.join(I18N_DIR, "en.js"))
+    or_keys, or_vax, _ = parse_js_dict_keys(os.path.join(I18N_DIR, "or.js"))
+
+    missing_keys = en_keys - or_keys
+    assert not missing_keys, f"or.js is missing top-level keys from en.js: {missing_keys}"
+
+    missing_vax = en_vax - or_vax
+    assert not missing_vax, f"or.js is missing vaccine names from en.js: {missing_vax}"
+
+
+def test_odia_medical_translations():
+    """Verify critical medical terminology keys and Odia script in or.js."""
+    _, _, or_content = parse_js_dict_keys(os.path.join(I18N_DIR, "or.js"))
+
+    for term in ["estimatedPotency", "confidenceInterval", "freezeWarning",
+                 "useMessage", "discardMessage", "investigateMessage"]:
+        assert term in or_content, f"or.js missing key: {term}"
+
+    assert re.search(r'[\u0B00-\u0B7F]', or_content) is not None, \
+        "or.js does not contain Odia Unicode characters"
+
+
 def test_use_translation_registration():
-    """Verify that all languages including kn are imported and registered in useTranslation.js."""
+    """Verify that all languages including or are imported and registered in useTranslation.js."""
     path = os.path.join(I18N_DIR, "useTranslation.js")
     with open(path, "r", encoding="utf-8") as f:
         content = f.read()
 
-    for lang in ["en", "hi", "ta", "bn", "te", "kn"]:
+    for lang in ["en", "hi", "ta", "bn", "te", "kn", "or"]:
         assert f"import {lang} from './{lang}';" in content or f"import {lang} from './{lang}'" in content
         assert lang in content
 
     assert re.search(r'TRANSLATIONS\s*=\s*\{[^}]*kn[^}]*\}', content) is not None
+    assert re.search(r'TRANSLATIONS\s*=\s*\{[^}]*\bor\b[^}]*\}', content) is not None
 
 
 def test_app_js_language_toggle():
-    """Verify that App.js registers all 6 languages including 'kn' in its language cycle."""
+    """Verify that App.js registers all 7 languages including 'or' in its language cycle."""
     app_js_path = os.path.join(MOBILE_APP_DIR, "App.js")
     with open(app_js_path, "r", encoding="utf-8") as f:
         content = f.read()
 
-    for lang in ["en", "hi", "ta", "bn", "te", "kn"]:
+    for lang in ["en", "hi", "ta", "bn", "te", "kn", "or"]:
         assert f"'{lang}'" in content or f'"{lang}"' in content
 
 
 def test_all_vaccines_present_across_languages():
-    """Verify that all 12 UIP vaccines are present in en, hi, ta, bn, te, and kn."""
+    """Verify that all 12 UIP vaccines are present in en, hi, ta, bn, te, kn, and or."""
     expected_vaccines = {
         "DPT", "OPV", "MMR", "BCG", "HepB", "IPV",
         "Rotavirus", "PCV", "YF", "JE", "Typhoid", "MenA"
     }
-    for lang in ["en", "hi", "ta", "bn", "te", "kn"]:
+    for lang in ["en", "hi", "ta", "bn", "te", "kn", "or"]:
         _, vax_keys, _ = parse_js_dict_keys(os.path.join(I18N_DIR, f"{lang}.js"))
         missing = expected_vaccines - vax_keys
         assert not missing, f"Missing vaccines in {lang}.js: {missing}"
