@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 # Allow importing from repo root
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from api.jobs import JobManager
+from api.jobs import JobManager, JobQueueFullError
 from core import __version__
 from core.export import to_dhis2_payload
 from core.utils import parse_csv_log, parse_timezone, run_analysis
@@ -361,21 +361,9 @@ def get_vaccine(key: str):
         freeze_sensitive=params.freeze_sensitive,
     )
 
-class JobBatchRequest(BaseModel):
+class JobBatchRequest(BatchRequest):
     """Request model for POST /jobs (supports large district-scale batches)."""
     batch: List[BatchItem] = Field(..., min_length=1, max_length=5000)
-    n_mc_samples: int = Field(1000, ge=100, le=100000)
-    logger_accuracy_c: float = Field(0.5, ge=0.1, le=2.0)
-    tz: str = Field(
-        "Asia/Kolkata",
-        description="IANA timezone used to interpret naive CSV timestamps",
-    )
-
-    @field_validator("tz")
-    @classmethod
-    def validate_tz(cls, v):
-        parse_timezone(v)
-        return v
 
 
 class JobSubmitResponse(BaseModel):
@@ -419,7 +407,10 @@ def submit_job(request: JobBatchRequest):
     Returns a ``job_id`` immediately. Poll ``GET /jobs/{job_id}`` for progress
     and results, or ``DELETE /jobs/{job_id}`` to cancel.
     """
-    record = job_manager.submit(request.batch, request)
+    try:
+        record = job_manager.submit(request.batch, request)
+    except JobQueueFullError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
     return JobSubmitResponse(
         job_id=record["job_id"],
         status=record["status"],

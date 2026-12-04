@@ -110,3 +110,39 @@ def test_job_logs_contain_no_facility_or_csv_data(client: TestClient, caplog):
     log_text = "\n".join(r.getMessage() for r in caplog.records)
     assert secret_label not in log_text
     assert "timestamp,temperature_celsius" not in log_text
+
+
+def test_job_queue_full_raises_and_returns_429(client: TestClient, monkeypatch):
+    from api import main as api_main
+    from api.jobs import JobQueueFullError
+
+    def _raise_full(*args, **kwargs):
+        raise JobQueueFullError("Maximum active jobs (10) reached")
+
+    monkeypatch.setattr(api_main.job_manager, "submit", _raise_full)
+    payload = {
+        "batch": [{"vaccine": "DPT", "csv_data": SAMPLE_CSV}],
+        "n_mc_samples": 100,
+    }
+    resp = client.post("/jobs", json=payload)
+    assert resp.status_code == 429
+
+
+def test_worker_exception_is_sanitized():
+    def _failing_worker(idx, item, ctx):
+        raise ValueError("SECRET-CSV-ROW-DATA-12345")
+
+    manager = JobManager(worker_fn=_failing_worker, backend="thread")
+    try:
+        rec = manager.submit(["dummy"], None)
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            cur = manager.get_job(rec["job_id"])
+            if cur and cur["status"] == "completed":
+                assert "SECRET-CSV-ROW-DATA-12345" not in cur["results"][0]["error"]
+                assert "ValueError" in cur["results"][0]["error"]
+                return
+            time.sleep(0.05)
+        raise AssertionError("Job did not complete in time")
+    finally:
+        manager.shutdown()

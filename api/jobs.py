@@ -1,5 +1,5 @@
 """
-In-memory (and optional Redis) async job queue for large batch ColdGuard audits.
+In-memory async job queue for large batch ColdGuard audits.
 
 Privacy invariant:
     Patient, facility, and CSV payload data are never written to logs or
@@ -9,6 +9,7 @@ Privacy invariant:
 from __future__ import annotations
 
 import logging
+import multiprocessing
 import os
 import sys
 import threading
@@ -20,6 +21,10 @@ from enum import Enum
 from typing import Any, Callable, Dict, List, Optional
 
 logger = logging.getLogger("coldguard.jobs")
+
+
+class JobQueueFullError(Exception):
+    """Raised when the maximum number of active (queued/running) jobs is reached."""
 
 
 class JobStatus(str, Enum):
@@ -117,9 +122,9 @@ class InMemoryJobStore:
 
 class JobManager:
     """
-    Manages async batch analysis jobs using an in-process ProcessPoolExecutor
-    by default (zero external dependencies), with optional ThreadPoolExecutor
-    or Redis-backed state when configured.
+    Manages async batch analysis jobs using an in-memory store and an
+    in-process executor (ProcessPoolExecutor with ``spawn`` on POSIX,
+    ThreadPoolExecutor on Windows).
     """
 
     def __init__(
@@ -128,6 +133,7 @@ class JobManager:
         ttl_seconds: Optional[int] = None,
         max_workers: Optional[int] = None,
         backend: Optional[str] = None,
+        max_active_jobs: Optional[int] = None,
     ) -> None:
         self.worker_fn = worker_fn
         self.ttl_seconds = (
@@ -139,6 +145,11 @@ class JobManager:
             max_workers
             if max_workers is not None
             else int(os.environ.get("COLDGUARD_JOB_WORKERS", "2"))
+        )
+        self.max_active_jobs = (
+            max_active_jobs
+            if max_active_jobs is not None
+            else int(os.environ.get("COLDGUARD_JOB_MAX_ACTIVE", "10"))
         )
         default_backend = "thread" if sys.platform == "win32" else "process"
         self.backend = backend or os.environ.get("COLDGUARD_JOB_BACKEND", default_backend)
@@ -153,14 +164,21 @@ class JobManager:
                 if self.backend == "thread":
                     self._executor = ThreadPoolExecutor(max_workers=self.max_workers)
                 else:
-                    self._executor = ProcessPoolExecutor(max_workers=self.max_workers)
+                    ctx = multiprocessing.get_context("spawn")
+                    self._executor = ProcessPoolExecutor(
+                        max_workers=self.max_workers, mp_context=ctx
+                    )
             return self._executor
 
     def submit(self, items: List[Any], request_ctx: Any) -> Dict[str, Any]:
-        record = self.store.create(total=len(items))
-        job_id = record["job_id"]
-        cancel_event = threading.Event()
         with self._lock:
+            if len(self._cancel_flags) >= self.max_active_jobs:
+                raise JobQueueFullError(
+                    f"Maximum active jobs ({self.max_active_jobs}) reached"
+                )
+            record = self.store.create(total=len(items))
+            job_id = record["job_id"]
+            cancel_event = threading.Event()
             self._cancel_flags[job_id] = cancel_event
 
         coordinator = threading.Thread(
@@ -185,63 +203,69 @@ class JobManager:
         logger.info("job_started job_id=%s", job_id)
         total = len(items)
         results: List[Optional[dict]] = [None] * total
-        futures: Dict[Future, int] = {}
 
         try:
             executor = self._get_executor()
-            for idx, item in enumerate(items):
+            chunk_size = max(1, self.max_workers * 2)
+            completed_count = 0
+
+            for start in range(0, total, chunk_size):
                 if cancel_event.is_set():
                     break
-                fut = executor.submit(self.worker_fn, idx, item, request_ctx)
-                futures[fut] = idx
+                chunk = items[start : start + chunk_size]
+                chunk_futures: Dict[Future, int] = {
+                    executor.submit(self.worker_fn, start + offset, item, request_ctx): start + offset
+                    for offset, item in enumerate(chunk)
+                }
+                for fut, idx in chunk_futures.items():
+                    if cancel_event.is_set():
+                        fut.cancel()
+                        continue
+                    try:
+                        results[idx] = fut.result()
+                    except Exception as exc:
+                        results[idx] = {
+                            "index": idx,
+                            "status": "error",
+                            "error": f"{type(exc).__name__}: item analysis failed",
+                        }
+                    completed_count += 1
+                    self.store.increment_progress(job_id, completed_count, total)
 
-            completed_count = 0
-            for fut, idx in futures.items():
+            with self._lock:
                 if cancel_event.is_set():
-                    fut.cancel()
-                    continue
-                try:
-                    results[idx] = fut.result()
-                except Exception as exc:
-                    results[idx] = {
-                        "index": idx,
-                        "status": "error",
-                        "error": str(exc),
-                    }
-                completed_count += 1
-                self.store.increment_progress(job_id, completed_count, total)
+                    self.store.update(job_id, status=JobStatus.CANCELLED.value)
+                    logger.info("job_cancelled job_id=%s", job_id)
+                    return
 
-            if cancel_event.is_set():
-                for fut in futures:
-                    fut.cancel()
-                self.store.update(job_id, status=JobStatus.CANCELLED.value)
-                logger.info("job_cancelled job_id=%s", job_id)
-                return
+                final_results = [r for r in results if r is not None]
+                summary = {
+                    "total": len(final_results),
+                    "use": 0,
+                    "investigate": 0,
+                    "discard": 0,
+                    "errors": 0,
+                }
+                for r in final_results:
+                    if r.get("status") == "ok":
+                        decision = r["analysis"]["decision_output"]["decision"].lower()
+                        summary[decision] = summary.get(decision, 0) + 1
+                    else:
+                        summary["errors"] += 1
 
-            final_results = [r for r in results if r is not None]
-            summary = {
-                "total": len(final_results),
-                "use": 0,
-                "investigate": 0,
-                "discard": 0,
-                "errors": 0,
-            }
-            for r in final_results:
-                if r.get("status") == "ok":
-                    decision = r["analysis"]["decision_output"]["decision"].lower()
-                    summary[decision] = summary.get(decision, 0) + 1
-                else:
-                    summary["errors"] += 1
-
+                self.store.update(
+                    job_id,
+                    status=JobStatus.COMPLETED.value,
+                    results=final_results,
+                    summary=summary,
+                )
+                logger.info("job_completed job_id=%s total=%d", job_id, len(final_results))
+        except Exception as exc:
             self.store.update(
                 job_id,
-                status=JobStatus.COMPLETED.value,
-                results=final_results,
-                summary=summary,
+                status=JobStatus.FAILED.value,
+                error=f"{type(exc).__name__}: job execution failed",
             )
-            logger.info("job_completed job_id=%s total=%d", job_id, len(final_results))
-        except Exception as exc:
-            self.store.update(job_id, status=JobStatus.FAILED.value, error=str(exc))
             logger.error("job_failed job_id=%s error=%s", job_id, type(exc).__name__)
         finally:
             with self._lock:

@@ -540,19 +540,20 @@ Run Monte Carlo uncertainty propagation. Returns array of potency samples.
 
 For large district-scale audits (up to 5,000 lots per request), use the asynchronous job endpoints instead of synchronous `POST /batch-analyse`:
 
-- `POST /jobs` — Submit a batch of CSV logs. Returns `202 Accepted` with `job_id`, `status: "queued"`, `created_at`, and `expires_at`.
+- `POST /jobs` — Submit a batch of CSV logs. Returns `202 Accepted` with `job_id`, `status: "queued"`, `created_at`, and `expires_at` (or `429 Too Many Requests` if `COLDGUARD_JOB_MAX_ACTIVE` is reached).
 - `GET /jobs/{job_id}` — Poll job status (`queued`, `running`, `completed`, `cancelled`, `failed`), progress (`completed`, `total`, `percent`), and `results` + `summary` once completed. Returns `404` if not found or expired.
-- `DELETE /jobs/{job_id}` — Cancel a queued or running job. Returns `404` if not found or expired.
+- `DELETE /jobs/{job_id}` — Cancel a queued or running job. In-flight items in the current chunk finish, while remaining chunks are skipped. Returns `404` if not found or expired.
 
 ### Configuration
 
 - `COLDGUARD_JOB_TTL_SECONDS` (default: `3600`) — Time-to-live in seconds before completed/cancelled job results are purged.
-- `COLDGUARD_JOB_WORKERS` (default: `2`) — Worker pool size for the in-process `ProcessPoolExecutor`.
-- `COLDGUARD_JOB_BACKEND` (default: `process`) — Execution backend (`process` or `thread`).
+- `COLDGUARD_JOB_WORKERS` (default: `2`) — Worker pool size for the executor (`ProcessPoolExecutor` with `spawn` on POSIX, `ThreadPoolExecutor` on Windows).
+- `COLDGUARD_JOB_BACKEND` (default: `process` on POSIX, `thread` on Windows) — Execution backend (`process` or `thread`).
+- `COLDGUARD_JOB_MAX_ACTIVE` (default: `10`) — Maximum concurrent active (`queued` / `running`) jobs before `POST /jobs` returns `429`.
 
 ### Privacy & Data Retention
 
-By default, all job state and results are held **in-memory only** and expire automatically after `COLDGUARD_JOB_TTL_SECONDS`. No CSV payloads, facility labels, or patient data are written to disk or emitted in job logs.
+All job state and results are held **in-memory per process** (no Redis or disk persistence) and expire automatically after `COLDGUARD_JOB_TTL_SECONDS`. Because the store is per-process, running more than one `uvicorn` worker or restarting a pod will cause `GET /jobs/{id}` to return `404` for jobs created on another worker or before the restart. No CSV payloads, facility labels, or patient data are written to disk or emitted in job logs.
 
 ### Load Testing Notes
 
