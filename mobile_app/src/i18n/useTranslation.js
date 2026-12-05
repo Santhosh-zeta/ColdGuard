@@ -5,10 +5,11 @@ import ta from './ta';
 import bn from './bn';
 import te from './te';
 import kn from './kn';
+import or from './or';
 
 export const LangContext = createContext({ lang: 'en', setLang: () => {} });
 
-const TRANSLATIONS = { en, hi, ta, bn, te, kn };
+const TRANSLATIONS = { en, hi, ta, bn, te, kn, or };
 
 // Non-hook lookup for code that renders outside LangContext.Provider (e.g. App.js).
 export function getStrings(lang) {

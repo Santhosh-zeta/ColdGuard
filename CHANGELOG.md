@@ -15,6 +15,7 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 - `POST /batch-analyse` (many CSV logs per request) and `POST /export/dhis2`; `core/export.py` (`to_dhis2_payload`)
 - Dockerfile, docker-compose.yml, `.dockerignore`
 - Complete Tamil and Bengali translations; automated i18n key-parity test
+- Odia (ଓଡ଼ିଆ) translation of the mobile app (`or`), added to the language toggle and the i18n tests (#66)
 - `CITATION.cff`, `.editorconfig`, translation issue template, REST API docs
 
 ### Fixed
