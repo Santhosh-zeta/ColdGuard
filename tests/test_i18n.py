@@ -173,3 +173,34 @@ def test_input_screen_localized_vaccine_picker():
         content = f.read()
 
     assert "t('vaccines')" in content or 't("vaccines")' in content
+
+
+# Unicode block of each language's own script. A letter from another Indic
+# block inside a translation is a typo that renders as a broken word.
+SCRIPT_BLOCKS = {
+    "hi": (0x0900, 0x097F),  # Devanagari
+    "bn": (0x0980, 0x09FF),  # Bengali
+    "or": (0x0B00, 0x0B7F),  # Odia
+    "ta": (0x0B80, 0x0BFF),  # Tamil
+    "te": (0x0C00, 0x0C7F),  # Telugu
+    "kn": (0x0C80, 0x0CFF),  # Kannada
+}
+INDIC_RANGE = (0x0900, 0x0DFF)
+SHARED_MARKS = {0x0964, 0x0965}  # danda and double danda are used across scripts
+
+
+def test_translations_use_only_their_own_script():
+    """No translation file may contain letters from another Indic script."""
+    for lang, (lo, hi) in SCRIPT_BLOCKS.items():
+        path = os.path.join(I18N_DIR, f"{lang}.js")
+        if not os.path.exists(path):
+            continue
+        with open(path, "r", encoding="utf-8") as f:
+            content = f.read()
+        stray = sorted({
+            ch for ch in content
+            if INDIC_RANGE[0] <= ord(ch) <= INDIC_RANGE[1]
+            and not lo <= ord(ch) <= hi
+            and ord(ch) not in SHARED_MARKS
+        })
+        assert not stray, f"{lang}.js contains letters from another script: {stray}"

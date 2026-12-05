@@ -53,7 +53,7 @@ export default {
   confidenceInterval: "90% ವಿಶ್ವಾಸಾರ್ಹತೆ ಮಧ್ಯಂತರ",
   ci90: "90% ವಿಶ್ವಾಸಾರ್ಹತೆ ಮಧ್ಯಂತರ (CI)",
   confidence: "ವಿಶ್ವಾಸ",
-  primaryCause: "ಪ್ರಾಥಮಿಕ ಕ್ষೀಣತೆ ಕಾರಣ",
+  primaryCause: "ಪ್ರಾಥಮಿಕ ಕ್ಷೀಣತೆ ಕಾರಣ",
   explanation: "ವಿವರಣೆ",
   auditHash: "ಆಡಿಟ್ ಹ್ಯಾಶ್",
   downloadReport: "ವರದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
