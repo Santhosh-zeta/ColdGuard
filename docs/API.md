@@ -32,8 +32,10 @@ python -m uvicorn api.main:app --reload --port 8000
 For a production-style run without auto-reload:
 
 ```bash
-python -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 2
+python -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
+
+> **Note:** Keep `--workers 1` when using the in-memory `/jobs` queue (multi-worker deployments do not share job state).
 
 Running `python api/main.py` also starts the server, on `0.0.0.0:8000`.
 
@@ -542,7 +544,7 @@ For large district-scale audits (up to 5,000 lots per request), use the asynchro
 
 - `POST /jobs` — Submit a batch of CSV logs. Returns `202 Accepted` with `job_id`, `status: "queued"`, `created_at`, and `expires_at` (or `429 Too Many Requests` if `COLDGUARD_JOB_MAX_ACTIVE` is reached).
 - `GET /jobs/{job_id}` — Poll job status (`queued`, `running`, `completed`, `cancelled`, `failed`), progress (`completed`, `total`, `percent`), and `results` + `summary` once completed. Returns `404` if not found or expired.
-- `DELETE /jobs/{job_id}` — Cancel a queued or running job. In-flight items in the current chunk finish, while remaining chunks are skipped. Returns `404` if not found or expired.
+- `DELETE /jobs/{job_id}` — Cancel a queued or running job. An item already running in a worker finishes before a cancel takes effect; remaining chunks are skipped. Returns `404` if not found or expired.
 
 ### Configuration
 
