@@ -32,8 +32,10 @@ python -m uvicorn api.main:app --reload --port 8000
 For a production-style run without auto-reload:
 
 ```bash
-python -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 2
+python -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
+
+> **Note:** Keep `--workers 1` when using the in-memory `/jobs` queue (multi-worker deployments do not share job state).
 
 Running `python api/main.py` also starts the server, on `0.0.0.0:8000`.
 
@@ -533,3 +535,31 @@ Derive pre-exponential A from labeled shelf-life specification.
 
 ### `monte_carlo_potency_distribution(timestamps, temperatures_C, vaccine_params, n_samples, ...) -> np.ndarray`
 Run Monte Carlo uncertainty propagation. Returns array of potency samples.
+
+---
+
+## Async Batch Jobs (REST API)
+
+For large district-scale audits (up to 5,000 lots per request), use the asynchronous job endpoints instead of synchronous `POST /batch-analyse`:
+
+- `POST /jobs` — Submit a batch of CSV logs. Returns `202 Accepted` with `job_id`, `status: "queued"`, `created_at`, and `expires_at` (or `429 Too Many Requests` if `COLDGUARD_JOB_MAX_ACTIVE` is reached).
+- `GET /jobs/{job_id}` — Poll job status (`queued`, `running`, `completed`, `cancelled`, `failed`), progress (`completed`, `total`, `percent`), and `results` + `summary` once completed. Returns `404` if not found or expired.
+- `DELETE /jobs/{job_id}` — Cancel a queued or running job. An item already running in a worker finishes before a cancel takes effect; remaining chunks are skipped. Returns `404` if not found or expired.
+
+### Configuration
+
+- `COLDGUARD_JOB_TTL_SECONDS` (default: `3600`) — Time-to-live in seconds before completed/cancelled job results are purged.
+- `COLDGUARD_JOB_WORKERS` (default: `2`) — Worker pool size for the executor (`ProcessPoolExecutor` with `spawn` on POSIX, `ThreadPoolExecutor` on Windows).
+- `COLDGUARD_JOB_BACKEND` (default: `process` on POSIX, `thread` on Windows) — Execution backend (`process` or `thread`).
+- `COLDGUARD_JOB_MAX_ACTIVE` (default: `10`) — Maximum concurrent active (`queued` / `running`) jobs before `POST /jobs` returns `429`.
+
+### Privacy & Data Retention
+
+All job state and results are held **in-memory per process** (no Redis or disk persistence) and expire automatically after `COLDGUARD_JOB_TTL_SECONDS`. Because the store is per-process, running more than one `uvicorn` worker or restarting a pod will cause `GET /jobs/{id}` to return `404` for jobs created on another worker or before the restart. No CSV payloads, facility labels, or patient data are written to disk or emitted in job logs.
+
+### Load Testing Notes
+
+When benchmarking `POST /jobs` with `locust` or `k6`:
+- Keep `n_mc_samples` at `1000` (default) for throughput testing; Monte Carlo sampling dominates CPU time.
+- Tune `COLDGUARD_JOB_WORKERS` to match available CPU cores.
+- Monitor memory usage if submitting multiple 5,000-lot batches concurrently, and lower `COLDGUARD_JOB_TTL_SECONDS` if results are retrieved immediately after completion.
