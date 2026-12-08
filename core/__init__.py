@@ -61,3 +61,7 @@ __all__ = [
     "detect_logging_gaps",
     "run_analysis",
 ]
+
+from .timeline import merge_logger_timelines
+
+__all__.append('merge_logger_timelines')
