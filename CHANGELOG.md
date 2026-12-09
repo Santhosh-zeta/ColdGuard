@@ -6,6 +6,14 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+_Nothing yet._
+
+---
+
+## [0.2.0] - 2026-12-10
+
+**Security release. Everyone should update to this version and re-clone or rebase (see [UPGRADING.md](UPGRADING.md)).**
+
 ### Added
 - API: `GET /vaccines/{key}` returns the full kinetic parameters for one vaccine (#60)
 - CLI: `--validate-only` mode (and `validate` subcommand) to check a temperature log CSV and report data-quality findings (readings count, time span, sampling interval, min/max temperature, logging gaps, freeze readings, non-increasing timestamps, NaN values) in human-readable or `--json` format without running the analysis (#106)

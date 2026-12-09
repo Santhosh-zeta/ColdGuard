@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use ColdGuard in your work, please cite it using the metadata below."
 type: software
 title: "ColdGuard: Kinetic-Bayesian Vaccine Potency Estimation for India's Cold Chain"
-version: 0.1.0
-date-released: 2026-09-13
+version: 0.2.0
+date-released: 2026-12-10
 license: MIT
 repository-code: "https://github.com/Santhosh-zeta/ColdGuard"
 url: "https://github.com/Santhosh-zeta/ColdGuard"

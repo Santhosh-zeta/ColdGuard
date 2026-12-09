@@ -4,7 +4,8 @@
 
 | Version | Supported |
 |---------|-----------|
-| 0.1.x (current) | ✅ Yes |
+| 0.2.x (current) | ✅ Yes |
+| 0.1.x | ❌ No: update to 0.2.x |
 
 ## Scope
 
@@ -17,7 +18,7 @@ ColdGuard is a decision support tool for vaccine cold chain management. Security
 
 **Please do not report security vulnerabilities through public GitHub Issues.**
 
-Instead, report them by emailing: **iamsanthosh2425@gmail.com**
+Instead, use GitHub's private reporting: **Security tab -> Report a vulnerability** on this repository. If that is unavailable, email **iamsanthosh2425@gmail.com**.
 
 Include in your report:
 - Description of the vulnerability
@@ -39,6 +40,13 @@ You will receive an acknowledgement within 48 hours and a full response within 7
 - Bugs that cause incorrect potency estimates due to wrong kinetic parameters (use a regular bug report)
 - UI/UX issues in the web or mobile app
 - Performance issues
+
+## Supply-chain safeguards
+
+- Every GitHub Action is pinned to a full commit SHA; Dependabot proposes updates.
+- CI runs CodeQL, dependency review, secret scanning, OpenSSF Scorecard and a hidden-code guard (`scripts/check_no_hidden_code.py`) that rejects very long lines, hidden Unicode and install-time `node <file>` hooks.
+- CI installs mobile dependencies with `npm ci --ignore-scripts`.
+- Contributors: never run `npm start`/`npm test` from an untrusted branch on a machine holding credentials. Review `package.json` scripts and `babel.config.js` in PRs first.
 
 ## Dependency Updates
 

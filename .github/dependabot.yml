@@ -27,6 +27,17 @@ updates:
     commit-message:
       prefix: "chore(ci)"
 
+  # Docker base image
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(docker)"
+
   # npm (mobile app)
   - package-ecosystem: "npm"
     directory: "/mobile_app"
