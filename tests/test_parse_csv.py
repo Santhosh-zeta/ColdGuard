@@ -154,3 +154,10 @@ def test_invalid_tz_raises_value_error(tmp_path):
     path.write_text("timestamp,temperature_celsius\n2024-01-01T00:00:00,5.0\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Unknown timezone"):
         parse_csv_log(path, tz="Not/A_Real_Zone")
+
+
+def test_duplicate_temperature_columns_use_first(tmp_path):
+    f = tmp_path / "dup.csv"
+    f.write_text("timestamp,temp,temperature\n0,5,99\n3600,6,99\n")
+    ts, temps = parse_csv_log(f)
+    assert list(temps) == [5.0, 6.0]

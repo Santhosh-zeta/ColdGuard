@@ -33,8 +33,12 @@ def to_dhis2_payload(
         raise ValueError("org_unit is required")
     if period is None:
         period = datetime.now(timezone.utc).strftime("%Y%m%d")
-    if len(period) != 8 or not period.isdigit():
+    if len(period) != 8 or not (period.isascii() and period.isdigit()):
         raise ValueError("period must be in YYYYMMDD format")
+    try:
+        datetime.strptime(period, "%Y%m%d")
+    except ValueError:
+        raise ValueError("period must be a real calendar date in YYYYMMDD format") from None
 
     dec = result["decision_output"]
     values = {
