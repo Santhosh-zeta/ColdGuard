@@ -14,6 +14,10 @@ from typing import Any, Dict, List, Optional, Tuple
 from .vaccine_params import FREEZE_THRESHOLD_C, VaccineParams
 
 
+# A logging gap longer than this prevents an automatic USE decision.
+MAX_UNMONITORED_GAP_HOURS = 24.0
+
+
 class Decision(Enum):
     """Tri-state recommendation for vaccine batch disposition."""
 
@@ -47,6 +51,7 @@ def make_decision(
     *,
     freeze_events: Optional[List[Dict[str, Any]]] = None,
     freeze_damage_retention: float = 1.0,
+    logging_gaps: Optional[List[Dict[str, Any]]] = None,
 ) -> DecisionOutput:
     """Translate a Monte-Carlo posterior into a decision.
 
@@ -98,6 +103,15 @@ def make_decision(
     else:
         decision = Decision.DISCARD
 
+    # An unmonitored gap can hide an excursion, so never auto-approve a lot
+    # whose log has a gap longer than MAX_UNMONITORED_GAP_HOURS.
+    long_gap = max(
+        (g["duration_hours"] for g in (logging_gaps or [])), default=0.0
+    )
+    gap_capped = decision is Decision.USE and long_gap > MAX_UNMONITORED_GAP_HOURS
+    if gap_capped:
+        decision = Decision.INVESTIGATE
+
     primary_cause = _identify_primary_cause(
         segment_attribution,
         freeze_events,
@@ -106,7 +120,18 @@ def make_decision(
     explanation = _generate_explanation(
         decision, posterior_summary, primary_cause, vaccine_params
     )
-    audit_hash = _compute_audit_hash(posterior_summary)
+    if gap_capped:
+        explanation += (
+            f" Note: the temperature log has an unmonitored gap of {long_gap:.0f} h "
+            f"(limit {MAX_UNMONITORED_GAP_HOURS:.0f} h), so USE was not granted automatically."
+        )
+    audit_hash = _compute_audit_hash(
+        {
+            **posterior_summary,
+            "_vaccine": vaccine_params.name,
+            "_decision": decision.value,
+        }
+    )
 
     return DecisionOutput(
         decision=decision,
@@ -198,7 +223,7 @@ def _generate_explanation(
         action = (
             "Based on the temperature history, there is a high probability that "
             "this batch remains above the minimum potency threshold. "
-            "It is safe to USE this vaccine."
+            "The batch may be used if no other concerns apply (check VVM status)."
         )
     elif decision is Decision.INVESTIGATE:
         action = (

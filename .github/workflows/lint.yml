@@ -6,7 +6,16 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
+  hidden-code:
+    name: Hidden-code guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/check_no_hidden_code.py
   ruff:
     name: Ruff (Python lint)
     runs-on: ubuntu-latest

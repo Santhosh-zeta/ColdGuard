@@ -1,5 +1,12 @@
 """
-Generate realistic validation CSV files derived from the Arrhenius model.
+Generate SYNTHETIC validation CSV files derived from the Arrhenius model.
+
+IMPORTANT: the "measured_potency" values are NOT laboratory measurements. They
+are the model's own prediction plus N(0, 0.03) noise, so they can only test that
+the software runs end-to-end, not that the model is correct. Every row is
+labelled ``SYNTHETIC`` and the ``reference`` column names the literature
+condition the row was *designed to resemble*, not a source of the number.
+Replace these files with real assay data before drawing scientific conclusions.
 """
 
 import os, sys
@@ -28,15 +35,15 @@ def make_stability_csv(vaccine_key, rows_def, filename):
     records = []
     for temp_C, duration_h, citation in rows_def:
         sp = single_temp_potency(temp_C, duration_h, params)
-        # Add ±3% experimental noise
+        # Add N(0, 0.03) synthetic noise
         mp = float(np.clip(sp + rng.normal(0, 0.03), 0.0, 1.0))
         records.append({
-            "source_citation": citation,
+            "source_citation": "SYNTHETIC (model + noise); resembles: " + citation,
             "temperature_C": temp_C,
             "duration_hours": duration_h,
             "starting_potency": 1.0,
             "measured_potency": round(mp, 4),
-            "assay_method": "ELISA",
+            "assay_method": "synthetic",
         })
     df = pd.DataFrame(records)
     path = os.path.join(OUT_DIR, filename)
@@ -60,7 +67,7 @@ dpt_rows = [
     (25,   720,   "Zipursky et al. 2011, BMJ"),
     (37,   168,   "WHO EPI Technical Note 2012"),
     (37,   336,   "WHO EPI Technical Note 2012"),
-    (37,   672,   "WHO EPI Technical Note 2012"),  # ~50% loss at 28 days 37°C
+    (37,   672,   "WHO EPI Technical Note 2012"),
 ]
 
 # OPV stability data (15 rows)
@@ -77,7 +84,7 @@ opv_rows = [
     (25,   24,    "WHO EPI Tech Note OPV 2014"),
     (25,   72,    "WHO EPI Tech Note OPV 2014"),
     (30,   24,    "Zipursky et al. 2011, BMJ"),
-    (37,   24,    "WHO EPI Tech Note OPV 2014"),  # ~50% in 3 days at 37°C
+    (37,   24,    "WHO EPI Tech Note OPV 2014"),
     (37,   48,    "WHO EPI Tech Note OPV 2014"),
     (37,   72,    "Packard 2010, Hist Vaccine"),
 ]

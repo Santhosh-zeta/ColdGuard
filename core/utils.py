@@ -4,6 +4,7 @@ I/O utilities and the top-level pipeline runner for ColdGuard.
 
 from __future__ import annotations
 
+import hashlib
 import io
 from pathlib import Path
 from typing import IO, Any, Dict, List, Optional, Tuple, Union
@@ -130,10 +131,21 @@ def parse_csv_log(
     for col in df.columns:
         low = str(col).strip().lower().replace(" ", "_").replace("-", "_")
         if low in ("timestamp", "ts", "time", "datetime"):
-            col_map[col] = "timestamp"
+            if "timestamp" not in col_map.values():
+                col_map[col] = "timestamp"
         elif "temp" in low or low in ("t_c", "tc"):
-            col_map[col] = "temperature_celsius"
-    df = df.rename(columns=col_map)
+            if "temperature_celsius" not in col_map.values():
+                col_map[col] = "temperature_celsius"
+    # Keep only the first match for each role so duplicate columns cannot
+    # turn df["timestamp"] into a DataFrame.
+    mapped = set(col_map)
+    duplicates = [
+        c for c in df.columns
+        if c not in mapped and str(c).strip().lower().replace(" ", "_").replace("-", "_")
+        in ("timestamp", "ts", "time", "datetime")
+        or (c not in mapped and "temp" in str(c).strip().lower())
+    ]
+    df = df.drop(columns=duplicates).rename(columns=col_map)
 
     found = [str(c) for c in df.columns]
     if "timestamp" not in df.columns:
@@ -149,6 +161,9 @@ def parse_csv_log(
     ts_raw = df["timestamp"]
     if pd.api.types.is_numeric_dtype(ts_raw):
         timestamps = ts_raw.values.astype(float)
+        # Epoch milliseconds (13 digits) are common in logger exports.
+        if np.all(np.abs(timestamps[np.isfinite(timestamps)]) > 1e11):
+            timestamps = timestamps / 1000.0
     else:
         timestamps = np.array(
             [_parse_csv_timestamp(t, zone) for t in ts_raw], dtype=float
@@ -230,7 +245,7 @@ def validate_temperature_log(
 
     if np.any(tc < -30) or np.any(tc > 60):
         warnings.append(
-            f"Temperature readings outside expected range −30 to 60 °C "
+            f"Temperature readings outside expected range -30 to 60 °C "
             f"(min={tc.min():.1f}, max={tc.max():.1f})."
         )
 
@@ -392,8 +407,20 @@ def run_analysis(
         raise ValueError(
             "Timestamps must be strictly increasing (found out-of-order or duplicate timestamps)"
         )
-    if rng is None and seed is not None:
+    if rng is None:
+        if seed is None:
+            # No seed given: derive one from the inputs so the same log always
+            # gives the same decision (reproducible, auditable). Pass an explicit
+            # seed or rng to vary it.
+            digest = hashlib.sha256()
+            digest.update(vaccine_type.encode())
+            digest.update(ts.tobytes())
+            digest.update(tc.tobytes())
+            digest.update(repr((initial_potency, n_mc_samples, logger_accuracy_C)).encode())
+            seed = int.from_bytes(digest.digest()[:8], "big") % (2**63)
         rng = np.random.default_rng(seed)
+    else:
+        seed = None
 
     # Data quality
     warnings = validate_temperature_log(ts, tc)
@@ -429,6 +456,7 @@ def run_analysis(
         segments,
         freeze_events=freeze_events,
         freeze_damage_retention=freeze_retention,
+        logging_gaps=logging_gaps,
     )
 
     return {

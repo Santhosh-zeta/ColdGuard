@@ -18,6 +18,16 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 - `CITATION.cff`, `.editorconfig`, translation issue template, REST API docs
 
 ### Fixed
+- Security: removed a malicious install-time loader (`mobile_app/init` and an injected `babel.config.js`) that downloaded and ran remote code on `npm start` / Babel load. Anyone who ran `npm start`, `npm test` or Metro in `mobile_app` since about 2026-11-11 should treat that machine as exposed and rotate credentials. Added `scripts/check_no_hidden_code.py` and a CI job to catch this pattern.
+- API: request size limits (readings, CSV size, label length); internal errors no longer echo exception text; cancelling a job before it starts no longer leaks a job slot; job workers no longer receive the whole batch; the API now binds to 127.0.0.1 by default (`COLDGUARD_HOST` to change) and Docker Compose publishes on loopback only
+- Monte Carlo logger noise is generated per chunk, so memory no longer scales with `n_samples x readings`
+- Results are reproducible by default: when no seed is given one is derived from the inputs (the seed is echoed). Audit hash now also covers the vaccine and decision
+- A log with an unmonitored gap over 24 h can no longer get an automatic `USE` (it becomes `INVESTIGATE`)
+- CSV import: duplicate timestamp/temperature columns no longer crash; epoch-millisecond timestamps are detected; batch items outside -30..60 degC are rejected as on `/analyse`
+- DHIS2 `period` must be a real ASCII `YYYYMMDD` date
+- PDF report: text is escaped (a `<` no longer aborts report generation), a missing `ci_90` is handled, and the Unicode minus no longer renders as a black square
+- Mobile: manual entry validates temperature range, increasing timestamps and numeric input; the Results screen shows the probability against the vaccine's own threshold (67% for OPV); processing errors are shown instead of silently navigating back
+- Validation CSVs are now explicitly labelled `SYNTHETIC` (model output plus noise, not assay data) and regenerated from the current parameters; the parameters JSON now includes all 12 vaccines, with tests keeping Python, JSON and mobile tables in sync
 - CSV naive timestamps (without an explicit UTC offset) are now interpreted in an explicit IANA timezone (defaulting to `Asia/Kolkata` instead of the host machine's local timezone), configurable via `parse_csv_log(..., tz=...)`, the CLI `--tz` flag, and the `tz` field on `POST /batch-analyse` (#59)
 - CSV import now auto-detects the delimiter (comma, semicolon, tab, pipe), accepts decimal commas, a UTF-8 BOM and Windows (cp1252) files, works with in-memory input, and error messages list the columns that were found (#127; based on the approach in #138 by @MM071022)
 - Security: forced patched `minimatch` (>=11.0.5) and `glob` (>=14.0.4) for the mobile app's transitive dependencies via npm `overrides`, resolving two moderate Dependabot alerts (GHSA-g3hv-75wg-m249, GHSA-3g3m-2fjr-6pw4); mobile tests and the Android bundle verified

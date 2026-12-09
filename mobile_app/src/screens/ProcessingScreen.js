@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { monteCarloSamples, computePosteriorSummary, makeDecision } from '../engine/arrhenius';
 import { useTranslation } from '../i18n/useTranslation';
 
@@ -16,6 +16,7 @@ export default function ProcessingScreen({ route, navigation }) {
         const decision = makeDecision(posterior, vaccine);
         navigation.replace('Results', { vaccine, timestamps, temperatures, posterior, decision, samples });
       } catch (e) {
+        Alert.alert(t('error'), t('errorGeneric'));
         navigation.goBack();
       }
     }, 50);

@@ -190,7 +190,7 @@ def run_comparison_study(
     }
 
     return {
-        "n_scenarios": n_scenarios,
+        "n_scenarios": n_each * len(profiles),
         "vaccine_type": vaccine_type,
         "per_profile_results": profile_results,
         "overall_results": overall,

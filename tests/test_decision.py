@@ -208,3 +208,23 @@ def test_freeze_loss_is_compared_to_total_thermal_loss(dpt):
 
     # Combined thermal loss is 45.1%, even though each interval alone loses 25.9%.
     assert output == legacy_output
+
+
+def test_long_logging_gap_blocks_automatic_use():
+    import numpy as np
+    from core.utils import run_analysis
+
+    ts = np.array([0.0, 3600.0, 3600.0 * 80, 3600.0 * 81])
+    result = run_analysis("DPT", ts, np.full(4, 4.0), n_mc_samples=500, seed=1)
+    assert result["decision_output"].decision.value == "INVESTIGATE"
+    assert "unmonitored gap" in result["decision_output"].natural_language_explanation
+
+
+def test_default_run_is_reproducible():
+    import numpy as np
+    from core.utils import run_analysis
+
+    ts = np.arange(0, 48 * 3600, 3600, dtype=float)
+    a = run_analysis("DPT", ts, np.full(48, 12.0), n_mc_samples=300)
+    b = run_analysis("DPT", ts, np.full(48, 12.0), n_mc_samples=300)
+    assert a["decision_output"].audit_hash == b["decision_output"].audit_hash

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  TextInput, Alert, ActivityIndicator, Platform,
+  TextInput, Alert,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Picker } from '@react-native-picker/picker';
@@ -12,7 +12,9 @@ import {
   computePosteriorSummary,
   makeDecision
 } from '../engine/arrhenius';
-import { parseLoggerQr, readingsToRows, QrPayloadError } from '../engine/qrPayload';
+import {
+  parseLoggerQr, readingsToRows, QrPayloadError, MIN_TEMP_C, MAX_TEMP_C,
+} from '../engine/qrPayload';
 
 const VACCINES = Object.keys(VACCINE_DB);
 
@@ -24,7 +26,6 @@ export default function InputScreen({ navigation }) {
     { time: '', temp: '' },
     { time: '', temp: '' },
   ]);
-  const [computing, setComputing] = useState(false);
 
   const [loggerId, setLoggerId] = useState('');
   const [scannerVisible, setScannerVisible] = useState(false);
@@ -105,24 +106,30 @@ export default function InputScreen({ navigation }) {
       r => new Date(r.time).getTime() / 1000
     );
 
+    // Number() rejects trailing junk such as "5abc" that parseFloat accepts;
+    // a decimal comma ("5,2") is accepted.
     const temperatures = valid.map(
-      r => parseFloat(r.temp)
+      r => Number(r.temp.trim().replace(',', '.'))
     );
 
     if (timestamps.some(isNaN) || temperatures.some(isNaN)) {
       Alert.alert(t('error'), t('invalidData'));
       return;
     }
-
-    setComputing(true);
+    if (temperatures.some(v => v < MIN_TEMP_C || v > MAX_TEMP_C)) {
+      Alert.alert(t('error'), t('invalidTempError'));
+      return;
+    }
+    if (timestamps.some((v, i) => i > 0 && v <= timestamps[i - 1])) {
+      Alert.alert(t('error'), t('invalidData'));
+      return;
+    }
 
     navigation.navigate('Processing', {
       vaccine,
       timestamps,
       temperatures,
     });
-
-    setComputing(false);
   };
 
   return (
@@ -244,21 +251,12 @@ export default function InputScreen({ navigation }) {
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={[
-          styles.analyzeBtn,
-          computing && styles.disabled
-        ]}
+        style={styles.analyzeBtn}
         onPress={analyze}
-        disabled={computing}
       >
-        {computing
-          ? <ActivityIndicator color="#fff" />
-          : (
-            <Text style={styles.analyzeBtnText}>
-              {t('analyze')}
-            </Text>
-          )
-        }
+        <Text style={styles.analyzeBtnText}>
+          {t('analyze')}
+        </Text>
       </TouchableOpacity>
     </ScrollView>
   );

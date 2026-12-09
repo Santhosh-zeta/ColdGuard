@@ -71,10 +71,6 @@ def monte_carlo_potency_distribution(
     log_A_mean = math.log(vaccine_params.A)
     log_A_samples = rng.normal(log_A_mean, vaccine_params.A_log_std, size=n_samples)
 
-    # --- temperature noise: shape (n_samples, len(tc))
-    noise = rng.normal(0.0, logger_accuracy_C, size=(n_samples, len(tc)))
-    tc_perturbed = tc[np.newaxis, :] + noise  # broadcast
-
     # Freeze damage is determined from actual measured temperatures (not perturbed),
     # because freeze damage is a binary event based on observed data, not a kinetic
     # uncertainty. The same retention factor applies to all MC samples.
@@ -87,7 +83,10 @@ def monte_carlo_potency_distribution(
     chunk = max(1, 2_000_000 // max(len(tc), 1))
     for start in range(0, n_samples, chunk):
         sl = slice(start, start + chunk)
-        T_K = tc_perturbed[sl] + 273.15
+        # Logger noise is drawn per chunk so peak memory stays bounded
+        # regardless of n_samples * len(tc).
+        noise = rng.normal(0.0, logger_accuracy_C, size=(min(chunk, n_samples - start), len(tc)))
+        T_K = tc[np.newaxis, :] + noise + 273.15
         k = np.exp(log_A_samples[sl, None] - Ea_samples[sl, None] / (R_GAS * T_K))
         D[sl] = np.sum(0.5 * (k[:, :-1] + k[:, 1:]) * dt_hours, axis=1)
     potencies = initial_potency * np.exp(-D) * freeze_retention

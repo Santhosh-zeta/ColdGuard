@@ -1,6 +1,8 @@
 from io import BytesIO
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
+from xml.sax.saxutils import escape as _esc
+
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.units import mm
@@ -102,14 +104,16 @@ def generate_pdf_report(report: dict) -> bytes:
     # -------------------------------------------------- Potency
     story.append(Paragraph("Potency Analysis", heading_style))
 
-    ci = report.get("ci_90", [None, None])
+    ci = report.get("ci_90") or [None, None]
 
     potency_data = [
         ["Estimated Potency", f"{report.get('estimated_potency_pct', 0):.1f}%"],
         ["Confidence", f"{report.get('confidence', 0) * 100:.1f}%"],
         [
             "90% Credible Interval",
-            f"{ci[0]:.1f}% - {ci[1]:.1f}%" if len(ci) == 2 else "N/A",
+            f"{ci[0]:.1f}% - {ci[1]:.1f}%"
+            if len(ci) == 2 and None not in ci
+            else "N/A",
         ],
         [
             "Mean Kinetic Temperature",
@@ -144,7 +148,7 @@ def generate_pdf_report(report: dict) -> bytes:
         "No explanation available.",
     )
 
-    story.append(Paragraph(str(explanation), body_style))
+    story.append(Paragraph(_esc(str(explanation)), body_style))
 
     # -------------------------------------------------- Degradation
     story.append(Paragraph("Degradation Assessment", heading_style))
@@ -156,7 +160,7 @@ def generate_pdf_report(report: dict) -> bytes:
 
     story.append(
         Paragraph(
-            f"<b>Primary degradation cause:</b> {cause}",
+            f"<b>Primary degradation cause:</b> {_esc(str(cause))}",
             body_style,
         )
     )
@@ -169,7 +173,7 @@ def generate_pdf_report(report: dict) -> bytes:
     if warnings:
         for warning in warnings:
             story.append(
-                Paragraph(f"• {warning}", body_style)
+                Paragraph(f"• {_esc(str(warning).replace(chr(0x2212), '-'))}", body_style)
             )
     else:
         story.append(
