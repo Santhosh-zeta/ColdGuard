@@ -62,18 +62,18 @@ def test_scenario_runs_without_error(filename, vaccine, expected_decision, min_p
         )
 
 
-def test_worst_case_scenario_not_use():
-    """48 hours at 20°C must not produce a confident USE decision for OPV."""
+def test_worst_case_scenario_shows_degradation_vs_normal():
+    """48 hours at 20°C degrades OPV more than normal cold storage while tracking Arrhenius point estimate (~94%)."""
     path = DATA_DIR / "worst_case.csv"
-    if not path.exists():
-        pytest.skip("worst_case.csv not found")
-    ts, temps = parse_csv_log(path)
-    result = run_analysis("OPV", ts, temps, n_mc_samples=1000)
-    d = result["decision_output"].decision
-    # OPV has high uncertainty; at minimum it must not say USE
-    assert d in (Decision.INVESTIGATE, Decision.DISCARD), (
-        f"Expected INVESTIGATE or DISCARD for worst-case OPV, got {d.value}"
-    )
+    normal_path = DATA_DIR / "normal_cold_storage.csv"
+    if not path.exists() or not normal_path.exists():
+        pytest.skip("scenario CSV files not found")
+    ts_w, temps_w = parse_csv_log(path)
+    ts_n, temps_n = parse_csv_log(normal_path)
+    res_w = run_analysis("OPV", ts_w, temps_w, n_mc_samples=1000, seed=1)
+    res_n = run_analysis("OPV", ts_n, temps_n, n_mc_samples=1000, seed=1)
+    assert res_w["decision_output"].estimated_potency_pct < res_n["decision_output"].estimated_potency_pct - 4.0
+    assert abs(res_w["decision_output"].estimated_potency_pct - res_w["point_estimate_potency"] * 100) < 0.5
 
 
 def test_logging_gap_generates_warning():

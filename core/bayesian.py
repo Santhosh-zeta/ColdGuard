@@ -29,7 +29,9 @@ def monte_carlo_potency_distribution(
 
     For each sample:
       1. Draw Ea ~ Normal(Ea_mean, Ea_std)
-      2. Draw log(A) ~ Normal(log(A), A_log_std), i.e. A is log-normal
+      2. Draw ln(k_ref) ~ Normal(ln(k_ref), A_log_std) anchored at ref_temp_K,
+         and compute log(A) = ln(k_ref) + Ea / (R * T_ref) so Ea and log(A)
+         co-vary consistently with the observed shelf-life rate constant.
       3. Add independent Gaussian noise ~ N(0, logger_accuracy_C) to every
          temperature reading
       4. Compute potency via integrate_degradation
@@ -67,9 +69,19 @@ def monte_carlo_potency_distribution(
         vaccine_params.Ea_mean, vaccine_params.Ea_std, size=n_samples
     )
 
-    # --- sample A (log-normal)
-    log_A_mean = math.log(vaccine_params.A)
-    log_A_samples = rng.normal(log_A_mean, vaccine_params.A_log_std, size=n_samples)
+    # --- sample ln(k_ref) anchored at ref_temp_K, then derive correlated log(A)
+    # Because A was calibrated at ref_temp_K (ln(A) = ln(k_ref) + Ea/(R*T_ref)),
+    # sampling Ea and ln(A) independently creates spurious 100x rate variance.
+    ln_k_ref = (
+        math.log(vaccine_params.A)
+        - vaccine_params.Ea_mean / (R_GAS * vaccine_params.ref_temp_K)
+    )
+    ln_k_ref_samples = rng.normal(
+        ln_k_ref, vaccine_params.A_log_std, size=n_samples
+    )
+    log_A_samples = ln_k_ref_samples + Ea_samples / (
+        R_GAS * vaccine_params.ref_temp_K
+    )
 
     # --- temperature noise: shape (n_samples, len(tc))
     noise = rng.normal(0.0, logger_accuracy_C, size=(n_samples, len(tc)))
