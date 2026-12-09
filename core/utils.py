@@ -74,10 +74,20 @@ def parse_timezone(tz: str) -> ZoneInfo:
 
 
 def _parse_csv_timestamp(raw: Any, zone: ZoneInfo) -> float:
-    dt = dtparser.parse(str(raw))
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=zone)
-    return dt.timestamp()
+    if raw is None or (isinstance(raw, float) and not np.isfinite(raw)) or pd.isna(raw):
+        raise ValueError(f"Invalid or missing timestamp value: {raw!r}")
+    if isinstance(raw, bool):
+        raise ValueError(f"Invalid timestamp value: {raw!r}")
+    try:
+        dt = dtparser.parse(str(raw))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=zone)
+        ts_val = dt.timestamp()
+    except (ValueError, TypeError, OverflowError, OSError) as exc:
+        raise ValueError(f"Invalid timestamp value {raw!r}: {exc}") from exc
+    if not np.isfinite(ts_val):
+        raise ValueError(f"Non-finite timestamp value: {raw!r}")
+    return ts_val
 
 
 def parse_csv_log(
@@ -122,17 +132,32 @@ def parse_csv_log(
     delimiter = _detect_delimiter(text)
     try:
         df = pd.read_csv(io.StringIO(text), sep=delimiter, skipinitialspace=True)
-    except (pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
+    except (
+        pd.errors.ParserError,
+        pd.errors.EmptyDataError,
+        UnicodeError,
+        ValueError,
+        OverflowError,
+    ) as exc:
         raise ValueError(f"Failed to parse CSV file {label}: {exc}") from exc
 
-    # Normalise column names
+    # Normalise column names and reject duplicate mappings (e.g., duplicate headers)
     col_map = {}
+    seen_targets = set()
     for col in df.columns:
         low = str(col).strip().lower().replace(" ", "_").replace("-", "_")
+        target = None
         if low in ("timestamp", "ts", "time", "datetime"):
-            col_map[col] = "timestamp"
+            target = "timestamp"
         elif "temp" in low or low in ("t_c", "tc"):
-            col_map[col] = "temperature_celsius"
+            target = "temperature_celsius"
+        if target is not None:
+            if target in seen_targets:
+                raise ValueError(
+                    f"Duplicate {target} column detected in {label}. Found columns: {[str(c) for c in df.columns]}"
+                )
+            seen_targets.add(target)
+            col_map[col] = target
     df = df.rename(columns=col_map)
 
     found = [str(c) for c in df.columns]
@@ -144,6 +169,8 @@ def parse_csv_log(
         raise ValueError(
             f"Cannot find temperature column in {label}. Found columns: {found}"
         )
+    if df.empty:
+        raise ValueError(f"CSV file {label} contains no data rows.")
 
     # Convert timestamps
     ts_raw = df["timestamp"]
@@ -153,6 +180,11 @@ def parse_csv_log(
         timestamps = np.array(
             [_parse_csv_timestamp(t, zone) for t in ts_raw], dtype=float
         )
+
+    if not np.isfinite(timestamps).all():
+        raise ValueError(f"Timestamps in {label} contain NaN or infinite values.")
+    if len(timestamps) > 1 and np.any(np.diff(timestamps) <= 0):
+        raise ValueError(f"Timestamps in {label} must be strictly increasing.")
 
     # Temperatures: numbers as-is; text columns may use a decimal comma ("5,2").
     temp_raw = df["temperature_celsius"]
@@ -170,6 +202,9 @@ def parse_csv_log(
                 "is not a number"
             )
         temperatures_C = numeric.values.astype(float)
+
+    if np.any(np.isinf(temperatures_C)):
+        raise ValueError(f"Temperature values in {label} contain infinite values.")
     return timestamps, temperatures_C
 
 
@@ -184,20 +219,48 @@ def parse_json_log(data_dict: Dict[str, Any]) -> Tuple[np.ndarray, np.ndarray]:
     timestamps : np.ndarray  (Unix seconds)
     temperatures_C : np.ndarray  (°C)
     """
+    if not isinstance(data_dict, dict):
+        raise ValueError("data_dict must be a dictionary")
+
     raw_ts = data_dict.get("timestamps", data_dict.get("timestamp", []))
     raw_tc = data_dict.get("temperatures_C", data_dict.get("temperature_celsius", []))
 
+    if not isinstance(raw_ts, (list, tuple)) or not isinstance(raw_tc, (list, tuple)):
+        raise ValueError("'timestamps' and 'temperatures_C' must be lists")
     if not raw_ts or not raw_tc:
         raise ValueError("data_dict must have 'timestamps' and 'temperatures_C' keys")
+    if len(raw_ts) != len(raw_tc):
+        raise ValueError("'timestamps' and 'temperatures_C' must have the same length")
 
-    if isinstance(raw_ts[0], (int, float)):
-        timestamps = np.asarray(raw_ts, dtype=float)
-    else:
-        timestamps = np.array(
-            [dtparser.parse(str(t)).timestamp() for t in raw_ts], dtype=float
-        )
+    parsed_ts: List[float] = []
+    for item in raw_ts:
+        if isinstance(item, bool):
+            raise ValueError(f"Invalid timestamp value: {item!r}")
+        if isinstance(item, (int, float)):
+            val = float(item)
+            if not np.isfinite(val):
+                raise ValueError(f"Non-finite timestamp value: {item!r}")
+            parsed_ts.append(val)
+        else:
+            parsed_ts.append(_parse_csv_timestamp(item, ZoneInfo("UTC")))
 
-    temperatures_C = np.asarray(raw_tc, dtype=float)
+    timestamps = np.asarray(parsed_ts, dtype=float)
+    if len(timestamps) > 1 and np.any(np.diff(timestamps) <= 0):
+        raise ValueError("JSON timestamps must be strictly increasing")
+
+    parsed_tc: List[float] = []
+    for item in raw_tc:
+        if isinstance(item, bool):
+            raise ValueError(f"Invalid temperature value: {item!r}")
+        try:
+            val = float(item)
+        except (ValueError, TypeError, OverflowError) as exc:
+            raise ValueError(f"Invalid temperature value {item!r}: {exc}") from exc
+        if not np.isfinite(val):
+            raise ValueError(f"Non-finite temperature value: {item!r}")
+        parsed_tc.append(val)
+
+    temperatures_C = np.asarray(parsed_tc, dtype=float)
     return timestamps, temperatures_C
 
 
