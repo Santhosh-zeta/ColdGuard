@@ -39,6 +39,7 @@ class ColdChainProfile:
     power_outage_temp_rise_C_per_hour: float = 1.5
 
     # Data-logger gaps
+    # NOTE: the logging_gap_* fields are reserved; gap generation is not implemented yet.
     logging_gap_freq_per_day: float = 0.05
     logging_gap_hours_mean: float = 5.0
 
