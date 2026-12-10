@@ -268,7 +268,8 @@ def detect_freeze_events(
     ----------
     temperatures_C : array-like
     threshold : float
-        Temperature (°C) below which a freeze event is declared. Default ``FREEZE_THRESHOLD_C`` (0°C).
+        Temperature (°C) below which a freeze event is declared.
+        Default ``FREEZE_THRESHOLD_C`` (0°C).
 
     Returns
     -------

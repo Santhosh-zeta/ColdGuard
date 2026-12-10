@@ -31,6 +31,7 @@ from .utils import (
     detect_logging_gaps,
     run_analysis,
 )
+from .timeline import merge_logger_timelines
 
 try:
     __version__ = _pkg_version("coldguard")
@@ -59,5 +60,6 @@ __all__ = [
     "validate_temperature_log",
     "detect_freeze_events",
     "detect_logging_gaps",
+    "merge_logger_timelines",
     "run_analysis",
 ]
