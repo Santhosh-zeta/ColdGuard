@@ -17,7 +17,7 @@ tests/          pytest test suite (107 tests, all must pass)
 notebooks/      Jupyter analysis notebooks (01–05)
 data/           raw/ validation/ parameters/ synthetic/
 paper/          LaTeX research paper skeleton
-docs/           SCIENCE.md  API.md  USER_GUIDE.md
+docs/           SCIENCE.md  API.md  USER_GUIDE.md  adr/
 ```
 
 ## Running the engine
@@ -39,6 +39,13 @@ PYTHONPATH=. streamlit run web_app/app.py
 ```
 
 ## Key design decisions
+
+Detailed rationales, alternatives considered, and known trade-offs are recorded in
+the [Architecture Decision Records (`docs/adr/`)](docs/adr/README.md):
+
+- [ADR 0001: First-order Arrhenius kinetics with trapezoidal integration](docs/adr/0001-first-order-arrhenius-trapezoidal.md)
+- [ADR 0002: Monte Carlo over MCMC for the default uncertainty engine](docs/adr/0002-monte-carlo-over-mcmc.md)
+- [ADR 0003: Decision thresholds (USE > 0.90, INVESTIGATE > 0.70)](docs/adr/0003-decision-thresholds.md)
 
 ### Arrhenius integration (core/arrhenius.py)
 Temperature must always be in **Kelvin** (`T_celsius + 273.15`). The trapezoidal
