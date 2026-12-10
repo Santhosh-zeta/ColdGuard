@@ -6,7 +6,8 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- Core: `merge_logger_timelines()` reconciles multiple loggers into one auditable timeline with clock offsets, custody segments, gap and conflict reporting (#135).
 
 ---
 
