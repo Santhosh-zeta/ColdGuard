@@ -12,6 +12,8 @@ export default function ResultsScreen({ route, navigation }) {
   const { vaccine, timestamps, temperatures, posterior, decision } = route.params;
   const { t } = useTranslation();
   const params = VACCINE_DB[vaccine];
+  const threshPct = (params.minPotencyThreshold * 100).toFixed(0);
+  const probAboveThreshold = posterior.probAboveThreshold ?? decision.confidence;
 
   return (
     <ScrollView style={styles.container}>
@@ -32,7 +34,7 @@ export default function ResultsScreen({ route, navigation }) {
         <Text style={styles.cardTitle}>{t('details')}</Text>
         <DetailRow label={t('mean')} value={`${(posterior.mean * 100).toFixed(1)}%`} />
         <DetailRow label={t('ci90')} value={`${(posterior.ci90Lower * 100).toFixed(1)}% – ${(posterior.ci90Upper * 100).toFixed(1)}%`} />
-        <DetailRow label={t('probAboveThreshold')} value={`${(decision.confidence * 100).toFixed(0)}%`} />
+        <DetailRow label={`${t('probAboveThreshold')} (≥${threshPct}%)`} value={`${(probAboveThreshold * 100).toFixed(0)}%`} />
       </View>
 
       <TouchableOpacity

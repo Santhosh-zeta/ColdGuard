@@ -45,7 +45,10 @@ export default function DecisionBanner({ decision, message, confidence, posterio
     ? confidence
     : (typeof decision === "object" && decision !== null
         ? decision.confidence
-        : (posterior ? (posterior.probAbove80 ?? posterior.prob_above_80pct) : undefined));
+        : (posterior
+            ? (posterior.probAboveThreshold ?? posterior.prob_above_threshold
+                ?? posterior.probAbove80 ?? posterior.prob_above_80pct)
+            : undefined));
 
   const displayDecision = t(normalizedKey.toLowerCase()) || normalizedKey;
   const displayMsg = message || (typeof decision === "object" && decision !== null
