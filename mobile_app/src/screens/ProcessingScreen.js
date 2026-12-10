@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Alert } from 'react-native';
-import { monteCarloSamples, computePosteriorSummary, makeDecision } from '../engine/arrhenius';
+import { VACCINE_DB, monteCarloSamples, computePosteriorSummary, makeDecision } from '../engine/arrhenius';
 import { useTranslation } from '../i18n/useTranslation';
 
 export default function ProcessingScreen({ route, navigation }) {
@@ -12,7 +12,7 @@ export default function ProcessingScreen({ route, navigation }) {
     const timer = setTimeout(() => {
       try {
         const samples = monteCarloSamples(timestamps, temperatures, vaccine, 1000);
-        const posterior = computePosteriorSummary(samples);
+        const posterior = computePosteriorSummary(samples, VACCINE_DB[vaccine].minPotencyThreshold);
         const decision = makeDecision(posterior, vaccine);
         navigation.replace('Results', { vaccine, timestamps, temperatures, posterior, decision, samples });
       } catch (e) {

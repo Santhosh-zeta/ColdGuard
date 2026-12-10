@@ -269,6 +269,42 @@ describe("computePosteriorSummary", () => {
     const s = computePosteriorSummary(samples);
     expect(s.std).toBeGreaterThanOrEqual(0);
   });
+
+  // Reference values from NumPy (default linear interpolation), matching
+  // core/bayesian.py compute_posterior_summary:
+  //
+  //   import numpy as np
+  //   a = np.array([0.80, 0.85, 0.90, 0.92, 0.95, 0.97, 0.98, 0.99, 1.00, 0.88])
+  //   b = np.array([0.62, 0.70, 0.66, 0.91, 0.75, 0.83, 0.68])
+  //   for s in (a, b):
+  //       print([float(np.percentile(s, p)) for p in (2.5, 5, 95, 97.5)],
+  //             float(np.median(s)))
+  //
+  //   a -> [0.81125, 0.8225, 0.9955, 0.99775] 0.935
+  //   b -> [0.626, 0.632, 0.886, 0.898] 0.7
+  test.each([
+    ["even n", samples, { ci95Lower: 0.81125, ci90Lower: 0.8225, ci90Upper: 0.9955, ci95Upper: 0.99775, median: 0.935 }],
+    ["odd n", [0.62, 0.70, 0.66, 0.91, 0.75, 0.83, 0.68], { ci95Lower: 0.626, ci90Lower: 0.632, ci90Upper: 0.886, ci95Upper: 0.898, median: 0.7 }],
+  ])("percentiles match numpy.percentile (%s)", (_label, input, expected) => {
+    const s = computePosteriorSummary(input);
+    for (const [key, value] of Object.entries(expected)) {
+      expect(s[key]).toBeCloseTo(value, 12);
+    }
+    expect(s.ci_95_lower).toBe(s.ci95Lower);
+    expect(s.ci_90_upper).toBe(s.ci90Upper);
+  });
+
+  test("probAboveThreshold uses the given threshold", () => {
+    const s = computePosteriorSummary([0.62, 0.70, 0.66, 0.91, 0.75, 0.83, 0.68], 0.67);
+    expect(s.probAboveThreshold).toBeCloseTo(5 / 7, 12);
+    expect(s.prob_above_threshold).toBe(s.probAboveThreshold);
+  });
+
+  test("probAboveThreshold is omitted without a threshold", () => {
+    const s = computePosteriorSummary(samples);
+    expect(s).not.toHaveProperty("probAboveThreshold");
+    expect(s).not.toHaveProperty("prob_above_threshold");
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -332,6 +368,21 @@ describe("makeDecision", () => {
 
   test("accepts params object directly", () => {
     expect(() => makeDecision(summaryWith(0.95), VACCINE_DB.OPV)).not.toThrow();
+  });
+
+  test("uses probAboveThreshold when the summary has it", () => {
+    const summary = { ...summaryWith(0.10), probAbove67: 0.10, prob_above_67pct: 0.10, probAboveThreshold: 0.95 };
+    const result = makeDecision(summary, { ...VACCINE_DB.OPV, min_potency_threshold: 0.6, minPotencyThreshold: 0.6 });
+    expect(result.decision).toBe("USE");
+    expect(result.confidence).toBe(0.95);
+  });
+
+  test("OPV decision from real samples uses P(potency >= 0.67)", () => {
+    const opvSamples = [0.62, 0.70, 0.66, 0.91, 0.75, 0.83, 0.68];
+    const summary = computePosteriorSummary(opvSamples, VACCINE_DB.OPV.min_potency_threshold);
+    const result = makeDecision(summary, "OPV");
+    expect(result.confidence).toBeCloseTo(5 / 7, 12);
+    expect(result.decision).toBe("INVESTIGATE");
   });
 });
 
