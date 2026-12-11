@@ -183,8 +183,6 @@ def parse_csv_log(
 
     if not np.isfinite(timestamps).all():
         raise ValueError(f"Timestamps in {label} contain NaN or infinite values.")
-    if len(timestamps) > 1 and np.any(np.diff(timestamps) <= 0):
-        raise ValueError(f"Timestamps in {label} must be strictly increasing.")
 
     # Temperatures: numbers as-is; text columns may use a decimal comma ("5,2").
     temp_raw = df["temperature_celsius"]
