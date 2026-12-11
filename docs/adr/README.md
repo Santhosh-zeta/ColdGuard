@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADRs)
 
-This directory documents the key scientific and architectural decisions in ColdGuard using the [MADR](https://adr.github.io/madr/) format. Each record captures the context, chosen approach, alternatives considered, and known trade-offs, cross-checked against the implementation in `core/` and [`docs/SCIENCE.md`](../SCIENCE.md).
+This directory documents the key scientific and architectural decisions in ColdGuard using a lightweight [MADR](https://adr.github.io/madr/)-style format. Each record captures the context, chosen approach, alternatives considered, and known trade-offs, cross-checked against the implementation in `core/` and [`docs/SCIENCE.md`](../SCIENCE.md).
 
 ## Index
 

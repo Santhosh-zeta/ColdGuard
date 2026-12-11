@@ -16,7 +16,7 @@ Apply fixed risk-tiered probability thresholds in `make_decision()` (`core/decis
 - `0.70 < p_ok <= 0.90` -> **`INVESTIGATE`**: borderline uncertainty; directs the worker to check VVM status, inspect vials, and consult a cold-chain supervisor.
 - `p_ok <= 0.70` -> **`DISCARD`**: substantial likelihood of sub-potent stock; advises against administration.
 
-Add one operational override: if `logging_gaps` contains any unmonitored gap longer than `MAX_UNMONITORED_GAP_HOURS` (`24.0` hours), an automatic `USE` decision is capped to `INVESTIGATE` because an excursion could have occurred while the logger was offline.
+Add one operational override in Python (`core/decision.py`): if `logging_gaps` contains any unmonitored gap longer than `MAX_UNMONITORED_GAP_HOURS` (`24.0` hours), an automatic `USE` decision is capped to `INVESTIGATE` because an excursion could have occurred while the logger was offline.
 
 ### Alternatives Considered
 
@@ -29,11 +29,12 @@ Add one operational override: if `logging_gaps` contains any unmonitored gap lon
 ### Positive
 
 - Conservative on patient safety (requires >90% probability before recommending `USE`) while creating a `70%-90%` buffer (`INVESTIGATE`) to avoid unnecessary wastage.
-- Easy to explain to non-technical health workers and aligned with the reported 90% confidence interval (`ci_90`) and SHA-256 `audit_hash`.
-- The 24-hour unmonitored-gap cap prevents silent data loss from producing a false `USE`.
+- Easy to explain to non-technical health workers and aligned with the reported 90% confidence interval (`ci_90`).
+- In Python (`core/decision.py`), the 24-hour unmonitored-gap cap prevents silent data loss from producing a false `USE`.
 
 ### Negative / Known Weaknesses
 
+- **24-hour gap cap is Python-only:** `MAX_UNMONITORED_GAP_HOURS` (`24.0` hours) is enforced only in `core/decision.py`; the mobile engine's `makeDecision` has no gap check, so offline mobile runs will not cap `USE` to `INVESTIGATE` after long unmonitored gaps.
 - **Heuristic, not cost-weighted:** Fixed `0.90` and `0.70` cutoffs do not adapt to differing clinical or supply trade-offs (e.g., routine immunization vs. outbreak shortage). A formal cost-weighted decision analysis is tracked as future work.
 - **Uniform across vaccines:** Every vaccine shares the same probability cutoffs despite differing disease risks and replacement costs.
 - **Hard boundary cliffs:** Borderline batches (e.g., `p_ok = 0.901` vs. `0.899`) flip decisions sharply and can be sensitive to Monte Carlo sampling noise, especially at `1,000` mobile samples.
