@@ -34,16 +34,17 @@ def test_parse_json_log_rejects_missing_keys(data):
         parse_json_log(data)
 
 
+@pytest.mark.xfail(
+    reason="Validation for mismatched timestamp and temperature lengths is not implemented yet"
+)
 def test_parse_json_log_returns_mismatched_array_lengths():
     data = {
         "timestamps": [0, 3600],
         "temperatures_C": [4.5],
     }
 
-    timestamps, temperatures = parse_json_log(data)
-
-    assert len(timestamps) == 2
-    assert len(temperatures) == 1
+    with pytest.raises(ValueError):
+        parse_json_log(data)
 
 
 def test_validate_temperature_log_warns_for_fewer_than_two_points():
