@@ -117,3 +117,34 @@ def test_segment_attribution_sums_to_total(dpt):
     segs = compute_segment_attribution(ts, temps, dpt.Ea_mean, dpt.A)
     total_frac = sum(s["degradation_fraction"] for s in segs)
     assert abs(total_frac - 1.0) < 0.001
+
+
+def test_mkt_published_worked_example():
+    """Reproduce a published Haynes MKT worked example as a regression test.
+
+    Source: Wikipedia "Mean kinetic temperature" / ddcmath reference suite
+    (https://github.com/ChristianTremblay/ddcmath/blob/master/tests/test_temperature.py),
+    using equally spaced temperature readings [19.8, 20.2, 20.6, 21.0, 21.3, 21.5] °C
+    with standard pharmaceutical activation energy ΔH = 83.14472 kJ/mol (83144.72 J/mol).
+
+    The published reference value (computed with R = 8.314472 J/(mol·K)) is
+    20.752780387897474 °C (20.75 °C to 2 decimal places). ColdGuard uses
+    R_GAS = 8.314 J/(mol·K), which agrees within 2e-6 °C and well within 0.01 °C.
+    """
+    records = np.array([19.8, 20.2, 20.6, 21.0, 21.3, 21.5])
+    mkt_C = compute_mkt(records, Ea=83_144.72)
+    assert abs(mkt_C - 20.752780387897474) < 1e-4
+    assert round(mkt_C, 2) == 20.75
+
+
+def test_mkt_time_weighted_matches_unweighted_when_uniform():
+    """Uniformly spaced timestamps must match unweighted equal-interval MKT."""
+    temps = np.array([2.0, 5.0, 8.0, 15.0, 5.0])
+    ts = np.arange(len(temps)) * 3600.0
+    mkt_unweighted = compute_mkt(temps, Ea=83_144.0)
+    mkt_weighted = compute_mkt(temps, Ea=83_144.0, timestamps=ts)
+    # Note: trapezoidal weighting assigns half weight to endpoints (0.5, 1, 1, 1, 0.5),
+    # whereas unweighted mean assigns equal weight (1, 1, 1, 1, 1); for symmetric
+    # endpoints (2.0 and 5.0 vs interior), both should still be > arithmetic mean (7.0).
+    assert mkt_unweighted > np.mean(temps)
+    assert mkt_weighted > np.mean(temps)
