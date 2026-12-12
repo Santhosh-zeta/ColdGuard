@@ -6,7 +6,8 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- Odia (ଓଡ଼ିଆ) translation of the mobile app (`or`), added to the language toggle and the i18n tests (#66)
 
 ---
 
