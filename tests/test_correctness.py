@@ -125,10 +125,14 @@ def test_vectorised_mc_matches_reference_loop():
     n = 4000
     fast = monte_carlo_potency_distribution(HOURLY, tc, params, n_samples=n,
                                             rng=np.random.default_rng(0))
-    # Reference: original per-sample loop, same RNG draw order.
+    # Reference: per-sample loop, same RNG draw order (joint Ea / ln A anchored at ref_temp_K).
     rng = np.random.default_rng(0)
     Ea = rng.normal(params.Ea_mean, params.Ea_std, size=n)
-    A = np.exp(rng.normal(math.log(params.A), params.A_log_std, size=n))
+    ln_k_ref = math.log(params.A) - params.Ea_mean / (R_GAS * params.ref_temp_K)
+    A = np.exp(
+        rng.normal(ln_k_ref, params.A_log_std, size=n)
+        + Ea / (R_GAS * params.ref_temp_K)
+    )
     noise = rng.normal(0.0, 0.5, size=(n, len(tc)))
     ref = np.array([
         math.exp(-integrate_degradation(HOURLY, tc + noise[i], Ea[i], A[i]))
