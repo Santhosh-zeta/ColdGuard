@@ -10,3 +10,9 @@ mobile_app/src/i18n/            @Santhosh-zeta
 
 # CI/CD workflows
 .github/workflows/              @Santhosh-zeta
+
+# Security-sensitive files: install hooks and build config
+mobile_app/package.json        @Santhosh-zeta
+mobile_app/babel.config.js     @Santhosh-zeta
+scripts/                       @Santhosh-zeta
+SECURITY.md                    @Santhosh-zeta

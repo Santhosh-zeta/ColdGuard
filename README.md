@@ -21,6 +21,8 @@
 
 <br/>
 
+> **Update to v0.2.0.** This is a security and quality release; please read [UPGRADING.md](UPGRADING.md) and re-sync any fork or branch.
+
 > **ColdGuard** is an open-source decision-support tool for ANMs, cold chain officers, and PHC staff. Given a temperature log, it estimates whether a vaccine is still potent and returns **USE / INVESTIGATE / DISCARD** together with the uncertainty.
 
 <img src="docs/images/demo.gif" alt="Demo: upload a temperature log, get a USE decision with potency, confidence interval and charts" width="720"/>

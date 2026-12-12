@@ -8,4 +8,6 @@ services:
     build: .
     entrypoint: ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
     ports:
-      - "8000:8000"
+      # Loopback only: the API has no authentication. Put an authenticating
+      # reverse proxy in front before exposing it.
+      - "127.0.0.1:8000:8000"

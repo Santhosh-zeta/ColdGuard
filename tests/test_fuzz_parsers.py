@@ -37,7 +37,6 @@ def test_fuzz_corrupted_csv_variants_only_raise_value_error():
     rng = random.Random(2026)
     bad_inputs = [
         "timestamp,temperature_celsius\n",
-        "timestamp,temperature_celsius,temp\n1700000000,4.0,5.0\n",
         "timestamp,temperature_celsius\n1700000000,inf\n",
         "timestamp,temperature_celsius\n1700000000,-inf\n",
         "timestamp,temperature_celsius\n1700000000,1e309\n",

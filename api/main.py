@@ -9,8 +9,11 @@ Usage:
 """
 
 import io
+import logging
+import os
 import sys
 import uuid
+from types import SimpleNamespace
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,6 +31,12 @@ from core.export import to_dhis2_payload
 from core.utils import parse_csv_log, parse_timezone, run_analysis
 from core.vaccine_params import VACCINE_DB
 
+logger = logging.getLogger("coldguard.api")
+
+# Upper bounds that keep a single request from exhausting memory or CPU.
+MAX_READINGS = 100_000
+MAX_CSV_CHARS = 5_000_000
+
 app = FastAPI(
     title="ColdGuard API",
     description="Kinetic-Bayesian vaccine potency estimator",
@@ -41,11 +50,13 @@ class AnalysisRequest(BaseModel):
     vaccine: str = Field(..., json_schema_extra={"example": "DPT"})
     timestamps: List[float] = Field(
         ...,
+        max_length=MAX_READINGS,
         description="Unix timestamps (seconds since epoch) for each temperature reading",
         json_schema_extra={"example": [1694592000, 1694595600, 1694599200]}
     )
     temperatures_c: List[float] = Field(
         ...,
+        max_length=MAX_READINGS,
         description="Temperature readings in Celsius, must match timestamps length",
         json_schema_extra={"example": [5.2, 6.1, 4.8]}
     )
@@ -194,8 +205,9 @@ def analyse(request: AnalysisRequest):
         return AnalysisResponse.from_analysis(result)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"Invalid analysis request: {str(e)}")
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Analysis failed: {str(e)}")
+    except Exception:
+        logger.exception("analysis failed")
+        raise HTTPException(status_code=400, detail="Analysis failed: internal error")
 
 
 class BatchItem(BaseModel):
@@ -203,10 +215,13 @@ class BatchItem(BaseModel):
     vaccine: str = Field(..., json_schema_extra={"example": "DPT"})
     csv_data: str = Field(
         ...,
+        max_length=MAX_CSV_CHARS,
         description="CSV text with a timestamp column and a temperature column",
     )
     initial_potency: float = Field(1.0, ge=0, le=1.0)
-    label: Optional[str] = Field(None, description="Optional lot / facility label echoed back")
+    label: Optional[str] = Field(
+        None, max_length=200, description="Optional lot / facility label echoed back"
+    )
 
 
 class BatchRequest(BaseModel):
@@ -243,6 +258,10 @@ def _analyse_batch_item(index: int, item: BatchItem, req: BatchRequest) -> dict:
         ts, temps = parse_csv_log(io.StringIO(item.csv_data), tz=req.tz)
         if len(ts) < 2:
             raise ValueError("At least 2 temperature readings required")
+        if len(ts) > MAX_READINGS:
+            raise ValueError(f"At most {MAX_READINGS} readings per log")
+        if (temps < -30).any() or (temps > 60).any():
+            raise ValueError("Temperature must be between -30°C and 60°C")
         result = run_analysis(
             vaccine_type=item.vaccine,
             timestamps=ts,
@@ -253,8 +272,11 @@ def _analyse_batch_item(index: int, item: BatchItem, req: BatchRequest) -> dict:
         )
         analysis = AnalysisResponse.from_analysis(result).model_dump(by_alias=True)
         return {**base, "status": "ok", "analysis": analysis}
-    except Exception as e:
+    except ValueError as e:
         return {**base, "status": "error", "error": str(e)}
+    except Exception as e:
+        logger.exception("batch item %s failed", index)
+        return {**base, "status": "error", "error": f"{type(e).__name__}: item analysis failed"}
 
 
 @app.post("/batch-analyse", response_model=BatchResponse, tags=["analysis"])
@@ -287,7 +309,7 @@ def batch_analyse(request: BatchRequest):
 class DHIS2ExportRequest(AnalysisRequest):
     """Analysis request plus DHIS2 reporting context."""
     org_unit: str = Field(..., min_length=1, description="DHIS2 organisation unit UID")
-    period: Optional[str] = Field(None, pattern=r"^\d{8}$", description="YYYYMMDD; defaults to today (UTC)")
+    period: Optional[str] = Field(None, pattern=r"^[0-9]{8}$", description="YYYYMMDD; defaults to today (UTC)")
 
 
 @app.post("/export/dhis2", tags=["integrations"])
@@ -306,8 +328,9 @@ def export_dhis2(request: DHIS2ExportRequest):
         return to_dhis2_payload(result, request.org_unit, request.period)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"Invalid export request: {str(e)}")
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Export failed: {str(e)}")
+    except Exception:
+        logger.exception("DHIS2 export failed")
+        raise HTTPException(status_code=400, detail="Export failed: internal error")
 
 
 @app.get("/vaccines", response_model=VaccinesResponse, tags=["metadata"])
@@ -408,7 +431,14 @@ def submit_job(request: JobBatchRequest):
     and results, or ``DELETE /jobs/{job_id}`` to cancel.
     """
     try:
-        record = job_manager.submit(request.batch, request)
+        # Hand workers only the settings they need, not the whole batch, so each
+        # task does not pickle every CSV in the request.
+        ctx = SimpleNamespace(
+            n_mc_samples=request.n_mc_samples,
+            logger_accuracy_c=request.logger_accuracy_c,
+            tz=request.tz,
+        )
+        record = job_manager.submit(request.batch, ctx)
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc
     return JobSubmitResponse(
@@ -465,4 +495,6 @@ async def root():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    # Loopback by default: the API has no authentication. Set COLDGUARD_HOST=0.0.0.0
+    # only behind an authenticating reverse proxy.
+    uvicorn.run(app, host=os.environ.get("COLDGUARD_HOST", "127.0.0.1"), port=8000)

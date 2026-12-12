@@ -37,7 +37,7 @@ python -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 1
 
 > **Note:** Keep `--workers 1` when using the in-memory `/jobs` queue (multi-worker deployments do not share job state).
 
-Running `python api/main.py` also starts the server, on `0.0.0.0:8000`.
+Running `python api/main.py` also starts the server, on `127.0.0.1:8000` (set `COLDGUARD_HOST=0.0.0.0` to listen on all interfaces, only behind an authenticating proxy).
 
 Quick check that the server is up:
 

@@ -196,15 +196,14 @@ class JobManager:
         request_ctx: Any,
         cancel_event: threading.Event,
     ) -> None:
-        if cancel_event.is_set():
-            return
-
-        self.store.update(job_id, status=JobStatus.RUNNING.value)
-        logger.info("job_started job_id=%s", job_id)
         total = len(items)
         results: List[Optional[dict]] = [None] * total
 
         try:
+            if cancel_event.is_set():
+                return
+            self.store.update(job_id, status=JobStatus.RUNNING.value)
+            logger.info("job_started job_id=%s", job_id)
             executor = self._get_executor()
             chunk_size = max(1, self.max_workers * 2)
             completed_count = 0
@@ -285,10 +284,17 @@ class JobManager:
         ):
             return rec
         with self._lock:
+            rec = self.store.get(job_id)
+            if rec is None or rec["status"] in (
+                JobStatus.COMPLETED.value,
+                JobStatus.CANCELLED.value,
+                JobStatus.FAILED.value,
+            ):
+                return rec
             flag = self._cancel_flags.get(job_id)
             if flag is not None:
                 flag.set()
-        updated = self.store.update(job_id, status=JobStatus.CANCELLED.value)
+            updated = self.store.update(job_id, status=JobStatus.CANCELLED.value)
         logger.info("job_cancel_requested job_id=%s", job_id)
         return updated
 

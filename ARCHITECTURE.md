@@ -80,8 +80,16 @@ Python core: `runAnalysis(vaccineType, timestamps, temperatures)`.
 
 ## Known limitations / future work
 - Ea values are from published ranges, not independently derived from primary stability data.
-- Validation data for 5 of 8 vaccines is model-generated (circular); real literature
-  data points should be sourced from WHO/GPV/98.07 and manufacturer package inserts.
-- Freeze damage is detected but not quantified; a freeze accumulator model is future work.
+- All validation data (`data/validation/*.csv`, 3 of 12 vaccines) is synthetic: model output plus
+  noise, labelled `SYNTHETIC` in every row. It only tests that the software runs; real assay data
+  from WHO/GPV/98.07 and manufacturer inserts is needed before drawing scientific conclusions.
+  The repo's own calibration marks the model `model_adequate=False` on this data.
+- Freeze damage is modelled by an exponential freeze accumulator (rate fixed at 0.5 per hour below
+  0 degC), which is a placeholder, not a fitted value.
+- `simulation/cold_chain_generator.py`: the `logging_gap_*` profile fields are reserved and not yet
+  used; generated logs have no gaps.
+- `paper/main.tex` is an unfinished draft with `[TODO]` sections.
+- The Python, JSON and mobile parameter tables must stay identical (enforced by
+  `tests/test_parameter_consistency.py`).
 - Mobile app has not been field-tested on actual Android devices.
 - Hindi translations (hi.js) need review by a Hindi-speaking health worker.
