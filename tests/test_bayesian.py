@@ -89,3 +89,21 @@ def test_posterior_summary_ordering(dpt):
     samples = monte_carlo_potency_distribution(ts, temps, dpt, n_samples=500)
     s = compute_posterior_summary(samples)
     assert s["ci_95_lower"] <= s["ci_90_lower"] <= s["mean"] <= s["ci_90_upper"] <= s["ci_95_upper"]
+
+
+def test_normal_cold_storage_posterior_matches_point_estimate_all_vaccines():
+    """Issue #142: joint (Ea, ln A) sampling prevents spurious potency collapse near storage temps."""
+    from core.utils import parse_csv_log, run_analysis
+
+    csv_path = os.path.join(os.path.dirname(__file__), "..", "data", "raw", "normal_cold_storage.csv")
+    ts, tc = parse_csv_log(csv_path)
+    for vaccine_key in VACCINE_DB:
+        res = run_analysis(vaccine_key, ts, tc, n_mc_samples=2000, seed=1)
+        point_pct = res["point_estimate_potency"] * 100.0
+        decision_out = res["decision_output"]
+        assert abs(decision_out.estimated_potency_pct - point_pct) < 0.5, (
+            f"{vaccine_key}: posterior {decision_out.estimated_potency_pct:.2f}% diverged from point {point_pct:.2f}%"
+        )
+        assert decision_out.decision.value == "USE", (
+            f"{vaccine_key}: expected USE on normal cold storage, got {decision_out.decision.value}"
+        )
