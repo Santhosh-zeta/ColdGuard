@@ -6,7 +6,8 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- Tests: added Hypothesis property-based checks for physical monotonicity across Arrhenius rate, degradation, potency, Mean Kinetic Temperature (MKT), seeded Monte Carlo potency distributions, and freeze-damage retention (#68).
 
 ---
 
