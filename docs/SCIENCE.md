@@ -109,3 +109,23 @@ All A values derived from shelf-life specifications using the method in Section 
 - WHO/IVB/06.10: "Temperature Sensitivity of Vaccines"
 - Galazka AM, Milstien J, Zaffran M. "Thermostability of Vaccines." WHO/GPV/98.07
 - ICH Q1E: "Evaluation of Stability Data"
+
+---
+
+## 8. Global Sensitivity Analysis (Sobol Indices)
+
+Variance-based Sobol global sensitivity analysis (`core/sensitivity.py`, `notebooks/06_global_sensitivity_analysis.ipynb`, `n_base=512`, `seed=42`) decomposes output potency variance into first-order ($S_1$) and total-order ($S_T$) contributions across `Ea`, `ln_A`, `logger_noise`, and `freeze_retention`:
+
+| Scenario Type | Vaccine | Rank 1 ($S_T$) | Rank 2 ($S_T$) | Rank 3 ($S_T$) | Rank 4 ($S_T$) |
+|---|---|---|---|---|---|
+| `normal` | DPT | `Ea` (1.000) | `ln_A` (0.015) | `logger_noise` (0.002) | `freeze_retention` (0.000) |
+| `excursion` | DPT | `Ea` (0.991) | `ln_A` (0.016) | `logger_noise` (0.001) | `freeze_retention` (0.000) |
+| `freeze` | DPT | `freeze_retention` (0.993) | `Ea` (0.007) | `ln_A` (0.000) | `logger_noise` (0.000) |
+| `gap` | DPT | `Ea` (1.000) | `ln_A` (0.015) | `logger_noise` (0.002) | `freeze_retention` (0.000) |
+| `normal` / `excursion` / `gap` | OPV | `Ea` (0.983–0.997) | `ln_A` (0.010) | `logger_noise` (0.002) | `freeze_retention` (0.000) |
+| `normal` / `excursion` / `gap` | Rotavirus | `Ea` (0.989–0.999) | `ln_A` (0.011) | `logger_noise` (0.001–0.002) | `freeze_retention` (0.000) |
+
+### Measurement & Calibration Priorities
+1. **Calibrate `Ea` from multi-temperature stability data first (#20):** `Ea` drives 98%–100% of variance across all non-freezing scenarios (and exposes uncoupled `Ea`–`ln A` variance inflation when not anchored at `ref_temp_K`, #77).
+2. **Quantify `freeze_retention` for freeze-sensitive vaccines:** During any sub-zero excursion, freeze-retention uncertainty accounts for 99.3% of variance for freeze-sensitive formulations (`DPT`, `HepB`, `IPV`, `PCV`, `Typhoid`, `MenA`).
+3. **Logger sensor noise is secondary:** Standard `±0.5 °C` logger accuracy contributes `≤ 0.2%` of total potency variance.
