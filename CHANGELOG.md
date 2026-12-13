@@ -9,6 +9,9 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 ### Added
 - Tests: added Hypothesis property-based checks for physical monotonicity across Arrhenius rate, degradation, potency, Mean Kinetic Temperature (MKT), seeded Monte Carlo potency distributions, and freeze-damage retention (#68).
 
+### Fixed
+- Mobile: the JS engine now computes the probability against the vaccine's own minimum potency threshold (e.g. 67% for OPV) instead of the 0.80/0.67 buckets, and posterior percentiles and median use NumPy-style linear interpolation, matching `core/bayesian.py` (#61)
+
 ---
 
 ## [0.2.0] - 2026-12-10
