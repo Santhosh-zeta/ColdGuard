@@ -125,13 +125,13 @@ def make_decision(
             f" Note: the temperature log has an unmonitored gap of {long_gap:.0f} h "
             f"(limit {MAX_UNMONITORED_GAP_HOURS:.0f} h), so USE was not granted automatically."
         )
-    audit_hash = _compute_audit_hash(
-        {
-            **posterior_summary,
-            "_vaccine": vaccine_params.name,
-            "_decision": decision.value,
-        }
-    )
+
+    audit_data: Dict[str, Any] = {
+        **posterior_summary,
+        "_vaccine": vaccine_params.name,
+        "_decision": decision.value,
+    }
+    audit_hash = _compute_audit_hash(audit_data)
 
     return DecisionOutput(
         decision=decision,
@@ -241,7 +241,7 @@ def _generate_explanation(
     return preamble + action
 
 
-def _compute_audit_hash(posterior_summary: Dict[str, float]) -> str:
+def _compute_audit_hash(posterior_summary: Dict[str, Any]) -> str:
     """Return a SHA-256 hex digest of the serialised posterior summary."""
     serialised = json.dumps(posterior_summary, sort_keys=True, default=str)
     return hashlib.sha256(serialised.encode("utf-8")).hexdigest()
