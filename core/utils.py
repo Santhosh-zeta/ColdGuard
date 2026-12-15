@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import warnings
 from pathlib import Path
 from typing import IO, Any, Dict, List, Optional, Tuple, Union
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -88,6 +89,8 @@ def parse_csv_log(
 
     Expected columns: ``timestamp`` (ISO-8601 or Unix) and a temperature column
     (``temperature_celsius``, or any column name containing ``temp``).
+    Headers such as ``temp_f``, ``temperature_f``, ``temperature_fahrenheit``
+    or any header containing ``°F`` trigger conversion to Celsius and a UserWarning.
 
     Parameters
     ----------
@@ -128,14 +131,18 @@ def parse_csv_log(
 
     # Normalise column names
     col_map = {}
+    fahrenheit = False
     for col in df.columns:
         low = str(col).strip().lower().replace(" ", "_").replace("-", "_")
         if low in ("timestamp", "ts", "time", "datetime"):
             if "timestamp" not in col_map.values():
                 col_map[col] = "timestamp"
-        elif "temp" in low or low in ("t_c", "tc"):
+        elif "temp" in low or low in ("t_c", "tc") or "°f" in low:
             if "temperature_celsius" not in col_map.values():
                 col_map[col] = "temperature_celsius"
+                fahrenheit = "°f" in low or low in (
+                    "temp_f", "temperature_f", "temp_fahrenheit", "temperature_fahrenheit"
+                )
     # Keep only the first match for each role so duplicate columns cannot
     # turn df["timestamp"] into a DataFrame.
     mapped = set(col_map)
@@ -185,6 +192,10 @@ def parse_csv_log(
                 "is not a number"
             )
         temperatures_C = numeric.values.astype(float)
+
+    if fahrenheit:
+        temperatures_C = (temperatures_C - 32.0) * 5.0 / 9.0
+        warnings.warn("Converted CSV temperatures from Fahrenheit to Celsius.", stacklevel=2)
     return timestamps, temperatures_C
 
 
