@@ -1,7 +1,9 @@
 """parse_csv_log must cope with the exports real loggers and spreadsheets produce."""
 import io
 import time
+import warnings
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -52,6 +54,37 @@ def test_in_memory_input_works(kwargs):
     assert np.allclose(tc, EXPECTED)
     ts, tc = parse_csv_log(io.BytesIO(make(**kwargs).encode("utf-8")))
     assert np.allclose(tc, EXPECTED)
+
+
+def test_fahrenheit_sample():
+    samples = Path(__file__).resolve().parents[1] / "data" / "raw" / "parser_samples"
+    with pytest.warns(UserWarning, match="Fahrenheit.*Celsius") as caught:
+        ts, tc = parse_csv_log(samples / "fahrenheit.csv")
+    assert len(caught) == 1
+    np.testing.assert_array_equal(ts, [0, 3600, 7200])
+    np.testing.assert_allclose(tc, [0.0, 5.0, 7.5])
+
+
+@pytest.mark.parametrize("header", ["temp_f", "Temperature F", "temperature_fahrenheit", "Probe (°F)"])
+def test_fahrenheit_with_decimal_commas_and_missing_reading(header):
+    data = f"ts;{header}\n0;30,2\n3600;\n7200;41,0\n"
+    with pytest.warns(UserWarning, match="Fahrenheit.*Celsius"):
+        _, tc = parse_csv_log(io.BytesIO(data.encode("cp1252")))
+    np.testing.assert_allclose(tc, [-1.0, np.nan, 5.0])
+
+
+@pytest.mark.parametrize("header", ["temperature_celsius,temp_f", "temp_floor,extra", "temp_c,Probe (°F)"])
+def test_celsius_readings_are_unchanged_without_warnings(header):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        _, tc = parse_csv_log(io.StringIO(f"ts,{header}\n0,5,41\n3600,6,42.8\n"))
+    np.testing.assert_array_equal(tc, [5.0, 6.0])
+
+
+def test_first_temperature_column_determines_conversion():
+    with pytest.warns(UserWarning, match="Fahrenheit.*Celsius"):
+        _, tc = parse_csv_log(io.StringIO("ts,temp_f,temperature_celsius\n0,41,99\n"))
+    np.testing.assert_array_equal(tc, [5.0])
 
 
 def test_windows_cp1252_encoding(tmp_path):
