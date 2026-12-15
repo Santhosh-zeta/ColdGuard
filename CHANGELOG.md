@@ -6,7 +6,8 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+- Type hints for the core analysis API and mypy type checking in CI.
 
 ---
 
