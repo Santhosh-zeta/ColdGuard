@@ -241,7 +241,7 @@ def _generate_explanation(
     return preamble + action
 
 
-def _compute_audit_hash(posterior_summary: Dict[str, float]) -> str:
+def _compute_audit_hash(posterior_summary: Dict[str, Any]) -> str:
     """Return a SHA-256 hex digest of the serialised posterior summary."""
     serialised = json.dumps(posterior_summary, sort_keys=True, default=str)
     return hashlib.sha256(serialised.encode("utf-8")).hexdigest()
