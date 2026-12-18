@@ -24,6 +24,7 @@ from .arrhenius import (
 from .bayesian import monte_carlo_potency_distribution, compute_posterior_summary
 from .decision import Decision, DecisionOutput, make_decision
 from .utils import (
+    AnalysisResult,
     parse_csv_log,
     parse_json_log,
     validate_temperature_log,
@@ -60,4 +61,5 @@ __all__ = [
     "detect_freeze_events",
     "detect_logging_gaps",
     "run_analysis",
+    "AnalysisResult",
 ]

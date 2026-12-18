@@ -49,6 +49,7 @@ dev = [
     "ruff>=0.1.0",
     "black>=23.0.0",
     "hypothesis>=6.100.0",
+    "mypy>=1.8.0",
     "jupyter>=1.0.0",
 ]
 api = [
@@ -76,6 +77,23 @@ py-modules = ["coldguard_cli"]
 
 [tool.setuptools.packages.find]
 include = ["core*", "api*", "web_app*"]
+
+[tool.setuptools.package-data]
+core = ["py.typed"]
+
+# Type checking for the public core API. Starts lenient (untyped third-party
+# libraries are ignored rather than stubbed) and can tighten module by module.
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true
+disallow_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["scipy.*", "pandas.*", "dateutil.*"]
+ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100

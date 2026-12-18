@@ -7,7 +7,7 @@ from __future__ import annotations
 import hashlib
 import io
 from pathlib import Path
-from typing import IO, Any, Dict, List, Optional, Tuple, Union
+from typing import IO, Any, Dict, List, Optional, Tuple, TypedDict, Union
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
@@ -22,7 +22,7 @@ from .arrhenius import (
     compute_freeze_damage_fraction,
 )
 from .bayesian import monte_carlo_potency_distribution, compute_posterior_summary
-from .decision import make_decision
+from .decision import DecisionOutput, make_decision
 from .vaccine_params import FREEZE_THRESHOLD_C, VACCINE_DB
 
 # ---------------------------------------------------------------------------
@@ -127,7 +127,7 @@ def parse_csv_log(
         raise ValueError(f"Failed to parse CSV file {label}: {exc}") from exc
 
     # Normalise column names
-    col_map = {}
+    col_map: Dict[Any, str] = {}
     for col in df.columns:
         low = str(col).strip().lower().replace(" ", "_").replace("-", "_")
         if low in ("timestamp", "ts", "time", "datetime"):
@@ -329,6 +329,25 @@ def detect_logging_gaps(
 # ---------------------------------------------------------------------------
 
 
+class AnalysisResult(TypedDict):
+    """Structured result returned by :func:`run_analysis`."""
+
+    vaccine_type: str
+    vaccine_name: str
+    data_quality_warnings: List[str]
+    freeze_events: List[Dict[str, Any]]
+    logging_gaps: List[Dict[str, Any]]
+    point_estimate_potency: float
+    freeze_damage_retention: float
+    mkt_C: float
+    mkt_potency_estimate: float
+    segment_attribution: List[Dict[str, Any]]
+    posterior_summary: Dict[str, float]
+    decision_output: DecisionOutput
+    potency_samples: np.ndarray
+    seed: Optional[int]
+
+
 def run_analysis(
     vaccine_type: str,
     timestamps: np.ndarray,
@@ -338,7 +357,7 @@ def run_analysis(
     logger_accuracy_C: float = 0.5,
     rng: Optional[np.random.Generator] = None,
     seed: Optional[int] = None,
-) -> Dict[str, Any]:
+) -> AnalysisResult:
     """Run the complete ColdGuard analysis pipeline.
 
     Parameters
