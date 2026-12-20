@@ -7,7 +7,7 @@ from __future__ import annotations
 import hashlib
 import io
 from pathlib import Path
-from typing import IO, Any, Dict, List, Optional, Tuple, Union
+from typing import IO, Any, Dict, List, Optional, Tuple, TypedDict, Union
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
@@ -22,8 +22,26 @@ from .arrhenius import (
     compute_freeze_damage_fraction,
 )
 from .bayesian import monte_carlo_potency_distribution, compute_posterior_summary
-from .decision import make_decision
+from .decision import DecisionOutput, make_decision
 from .vaccine_params import FREEZE_THRESHOLD_C, VACCINE_DB
+
+
+class AnalysisResult(TypedDict):
+    vaccine_type: str
+    vaccine_name: str
+    data_quality_warnings: List[str]
+    freeze_events: List[Dict[str, Any]]
+    logging_gaps: List[Dict[str, Any]]
+    point_estimate_potency: float
+    freeze_damage_retention: float
+    mkt_C: float
+    mkt_potency_estimate: float
+    segment_attribution: List[Dict[str, Any]]
+    posterior_summary: Dict[str, Any]
+    decision_output: DecisionOutput
+    potency_samples: np.ndarray
+    seed: Optional[int]
+
 
 # ---------------------------------------------------------------------------
 # Parsing
@@ -127,7 +145,7 @@ def parse_csv_log(
         raise ValueError(f"Failed to parse CSV file {label}: {exc}") from exc
 
     # Normalise column names
-    col_map = {}
+    col_map: Dict[Any, str] = {}
     for col in df.columns:
         low = str(col).strip().lower().replace(" ", "_").replace("-", "_")
         if low in ("timestamp", "ts", "time", "datetime"):
@@ -160,7 +178,7 @@ def parse_csv_log(
     # Convert timestamps
     ts_raw = df["timestamp"]
     if pd.api.types.is_numeric_dtype(ts_raw):
-        timestamps = ts_raw.values.astype(float)
+        timestamps = np.asarray(ts_raw, dtype=float)
         # Epoch milliseconds (13 digits) are common in logger exports.
         if np.all(np.abs(timestamps[np.isfinite(timestamps)]) > 1e11):
             timestamps = timestamps / 1000.0
@@ -172,19 +190,19 @@ def parse_csv_log(
     # Temperatures: numbers as-is; text columns may use a decimal comma ("5,2").
     temp_raw = df["temperature_celsius"]
     if pd.api.types.is_numeric_dtype(temp_raw):
-        temperatures_C = temp_raw.values.astype(float)
+        temperatures_C = np.asarray(temp_raw, dtype=float)
     else:
         cleaned = temp_raw.astype(str).str.strip().str.replace(",", ".", regex=False)
         cleaned = cleaned.where(temp_raw.notna() & (cleaned != ""), other=None)
         numeric = pd.to_numeric(cleaned, errors="coerce")
-        bad = numeric.isna() & cleaned.notna()
+        bad = np.asarray(numeric.isna() & cleaned.notna(), dtype=bool)
         if bad.any():
-            row = int(np.flatnonzero(bad.values)[0])
+            row = int(np.flatnonzero(bad)[0])
             raise ValueError(
                 f"Temperature value {temp_raw.iloc[row]!r} in row {row + 1} of {label} "
                 "is not a number"
             )
-        temperatures_C = numeric.values.astype(float)
+        temperatures_C = np.asarray(numeric, dtype=float)
     return timestamps, temperatures_C
 
 
@@ -338,7 +356,7 @@ def run_analysis(
     logger_accuracy_C: float = 0.5,
     rng: Optional[np.random.Generator] = None,
     seed: Optional[int] = None,
-) -> Dict[str, Any]:
+) -> AnalysisResult:
     """Run the complete ColdGuard analysis pipeline.
 
     Parameters
