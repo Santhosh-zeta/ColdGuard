@@ -279,18 +279,27 @@ export function monteCarloSamples(
 // ---------------------------------------------------------------------------
 /**
  * Returns summary with both underscore (Python-compat) and camelCase keys.
+ * Mirrors core/bayesian.py compute_posterior_summary.
  * @param {number[]} samples  potency fractions
+ * @param {number} [threshold]  vaccine minimum potency; adds probAboveThreshold
  * @returns {Object} summary statistics
  */
-export function computePosteriorSummary(samples) {
+export function computePosteriorSummary(samples, threshold) {
   const sorted = [...samples].sort((a, b) => a - b);
   const n = sorted.length;
   const mean = samples.reduce((s, v) => s + v, 0) / n;
-  const median = sorted[Math.floor(n / 2)];
   const variance = samples.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1);
   const std = Math.sqrt(variance);
 
-  const percentile = (p) => sorted[Math.min(Math.floor((p / 100) * n), n - 1)];
+  // Linear interpolation between closest ranks, as numpy.percentile does by default.
+  const percentile = (p) => {
+    const rank = (p / 100) * (n - 1);
+    const lo = Math.floor(rank);
+    const hi = Math.min(lo + 1, n - 1);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (rank - lo);
+  };
+
+  const median = percentile(50);
 
   const ci90Lower = percentile(5);
   const ci90Upper = percentile(95);
@@ -299,7 +308,7 @@ export function computePosteriorSummary(samples) {
   const probAbove80 = samples.filter((v) => v >= 0.8).length / n;
   const probAbove67 = samples.filter((v) => v >= 0.67).length / n;
 
-  return {
+  const summary = {
     mean,
     median,
     std,
@@ -318,6 +327,12 @@ export function computePosteriorSummary(samples) {
     prob_above_80pct: probAbove80,
     prob_above_67pct: probAbove67,
   };
+  if (threshold !== undefined && threshold !== null) {
+    const probAboveThreshold = samples.filter((v) => v >= threshold).length / n;
+    summary.probAboveThreshold = probAboveThreshold;
+    summary.prob_above_threshold = probAboveThreshold;
+  }
+  return summary;
 }
 
 // ---------------------------------------------------------------------------
@@ -336,13 +351,15 @@ export function makeDecision(summary, vaccineKeyOrParams) {
   if (!params) throw new Error(`Unknown vaccine: ${vaccineKeyOrParams}`);
 
   const threshold = params.min_potency_threshold ?? params.minPotencyThreshold ?? 0.80;
-  let p_ok;
-  if (threshold >= 0.8) {
-    p_ok = summary.probAbove80 ?? summary.prob_above_80pct;
-  } else if (threshold >= 0.67) {
-    p_ok = summary.probAbove67 ?? summary.prob_above_67pct;
-  } else {
-    p_ok = summary.probAbove80 ?? summary.prob_above_80pct;
+  let p_ok = summary.probAboveThreshold ?? summary.prob_above_threshold;
+  if (p_ok === undefined) {
+    if (threshold >= 0.8) {
+      p_ok = summary.probAbove80 ?? summary.prob_above_80pct;
+    } else if (threshold >= 0.67) {
+      p_ok = summary.probAbove67 ?? summary.prob_above_67pct;
+    } else {
+      p_ok = summary.probAbove80 ?? summary.prob_above_80pct;
+    }
   }
 
   let decision;
