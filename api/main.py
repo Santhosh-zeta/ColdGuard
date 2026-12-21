@@ -47,7 +47,7 @@ app = FastAPI(
 # Request/Response models
 class AnalysisRequest(BaseModel):
     """Request model for POST /analyse endpoint."""
-    vaccine: str = Field(..., json_schema_extra={"example": "DPT"})
+    vaccine: str = Field(..., max_length=64, json_schema_extra={"example": "DPT"})
     timestamps: List[float] = Field(
         ...,
         max_length=MAX_READINGS,
@@ -214,7 +214,7 @@ def analyse(request: AnalysisRequest):
 
 class BatchItem(BaseModel):
     """One vaccine lot in a batch request."""
-    vaccine: str = Field(..., json_schema_extra={"example": "DPT"})
+    vaccine: str = Field(..., max_length=64, json_schema_extra={"example": "DPT"})
     csv_data: str = Field(
         ...,
         max_length=MAX_CSV_CHARS,
@@ -233,6 +233,7 @@ class BatchRequest(BaseModel):
     logger_accuracy_c: float = Field(0.5, ge=0.1, le=2.0)
     tz: str = Field(
         "Asia/Kolkata",
+        max_length=64,
         description="IANA timezone used to interpret naive CSV timestamps",
     )
 
@@ -310,7 +311,9 @@ def batch_analyse(request: BatchRequest):
 
 class DHIS2ExportRequest(AnalysisRequest):
     """Analysis request plus DHIS2 reporting context."""
-    org_unit: str = Field(..., min_length=1, description="DHIS2 organisation unit UID")
+    org_unit: str = Field(
+        ..., min_length=1, max_length=200, description="DHIS2 organisation unit UID"
+    )
     period: Optional[str] = Field(None, pattern=r"^[0-9]{8}$", description="YYYYMMDD; defaults to today (UTC)")
 
 

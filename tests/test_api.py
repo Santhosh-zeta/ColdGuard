@@ -423,3 +423,25 @@ def test_batch_item_error_logs_exclude_exception_text(client, monkeypatch, caplo
     logs = _formatted_api_logs(caplog)
     assert "RuntimeError" in logs
     assert SENTINEL not in logs
+
+
+# ---------------------------------------------------------------------------
+# Unbounded string fields were echoed back (org_unit six times per payload)
+# ---------------------------------------------------------------------------
+
+def test_overlong_org_unit_rejected(client):
+    payload = {"vaccine": "DPT", "timestamps": [0, 3600], "temperatures_c": [5.0, 5.5],
+               "org_unit": "x" * 201}
+    assert client.post("/export/dhis2", json=payload).status_code == 422
+
+
+def test_overlong_vaccine_rejected(client):
+    long_key = "D" * 10_000
+    r = client.post("/analyse", json={"vaccine": long_key, "timestamps": [0, 3600],
+                                      "temperatures_c": [5.0, 5.5]})
+    assert r.status_code == 422
+    r = client.post("/batch-analyse", json={
+        "batch": [{"vaccine": long_key, "csv_data": "timestamp,temperature_celsius\n0,5\n3600,5\n"}],
+        "n_mc_samples": 100,
+    })
+    assert r.status_code == 422
