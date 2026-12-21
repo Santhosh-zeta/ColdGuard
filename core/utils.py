@@ -148,7 +148,16 @@ def parse_csv_log(
 
     # Normalise column names
     col_map: Dict[Any, str] = {}
+    # The documented column name always wins, so another column that merely
+    # contains "temp" (e.g. "temp_alarm" or "attempt") listed before it cannot
+    # be analysed in its place.
     for col in df.columns:
+        if str(col).strip().lower().replace(" ", "_").replace("-", "_") == "temperature_celsius":
+            col_map[col] = "temperature_celsius"
+            break
+    for col in df.columns:
+        if col in col_map:
+            continue
         low = str(col).strip().lower().replace(" ", "_").replace("-", "_")
         if low in ("timestamp", "ts", "time", "datetime"):
             if "timestamp" not in col_map.values():

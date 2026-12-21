@@ -172,3 +172,17 @@ def test_overlong_tz_raises_value_error_without_leaking_paths(tmp_path, bad_tz):
     with pytest.raises(ValueError, match="Unknown timezone") as excinfo:
         parse_csv_log(path, tz=bad_tz)
     assert "site-packages" not in str(excinfo.value)
+
+
+@pytest.mark.parametrize("header", [
+    "timestamp,temp_alarm,temperature_celsius",
+    "timestamp,attempt,temperature_celsius",
+    "timestamp,Temp Alarm,Temperature Celsius",
+])
+def test_documented_temperature_column_wins_over_earlier_temp_like_column(tmp_path, header):
+    # An earlier column whose name only contains "temp" used to be analysed
+    # instead of the real temperature column: a silent wrong answer.
+    f = tmp_path / "log.csv"
+    f.write_text(f"{header}\n0,1,5.0\n3600,0,6.0\n", encoding="utf-8")
+    _, temps = parse_csv_log(f)
+    assert list(temps) == [5.0, 6.0]
