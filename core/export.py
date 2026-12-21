@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
@@ -55,3 +56,129 @@ def to_dhis2_payload(
             for de, v in values.items()
         ]
     }
+
+
+def to_fhir_observation(
+    result: Dict[str, Any],
+    immunization_reference: Optional[str] = None,
+    effective_timestamp: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Convert a ColdGuard analysis result into a FHIR R4 Observation.
+
+    The optional immunization reference is copied unchanged into ``focus``.
+    The optional Unix timestamp is converted to an ISO-8601 UTC timestamp.
+
+    No patient or facility resources or identifiers are created.
+    """
+    if immunization_reference is not None:
+        if not immunization_reference.strip():
+            raise ValueError("immunization_reference cannot be blank")
+
+    effective_datetime = None
+    if effective_timestamp is not None:
+        if not math.isfinite(effective_timestamp):
+            raise ValueError("effective_timestamp must be finite")
+        try:
+            effective_datetime = (
+                datetime.fromtimestamp(effective_timestamp, timezone.utc)
+                .isoformat()
+                .replace("+00:00", "Z")
+            )
+        except (OverflowError, OSError, ValueError):
+            raise ValueError(
+                "effective_timestamp is outside the supported range"
+            ) from None
+
+    decision_output = result["decision_output"]
+    decision = decision_output.decision.value
+
+    observation = {
+        "resourceType": "Observation",
+        "status": "final",
+        "identifier": [
+            {
+                "system": "urn:coldguard:audit-hash",
+                "value": decision_output.audit_hash,
+            }
+        ],
+        "code": {
+            "coding": [
+                {
+                    "system": "urn:coldguard:observation-code",
+                    "code": "vaccine-potency-assessment",
+                    "display": "Vaccine potency assessment",
+                }
+            ]
+        },
+        "valueQuantity": {
+            "value": decision_output.estimated_potency_pct,
+            "unit": "%",
+            "system": "http://unitsofmeasure.org",
+            "code": "%",
+        },
+        "component": [
+            {
+                "code": {
+                    "coding": [
+                        {
+                            "system": "urn:coldguard:observation-component",
+                            "code": "ci-90-lower",
+                            "display": "90% confidence interval lower bound",
+                        }
+                    ]
+                },
+                "valueQuantity": {
+                    "value": decision_output.ci_90[0],
+                    "unit": "%",
+                    "system": "http://unitsofmeasure.org",
+                    "code": "%",
+                },
+            },
+            {
+                "code": {
+                    "coding": [
+                        {
+                            "system": "urn:coldguard:observation-component",
+                            "code": "ci-90-upper",
+                            "display": "90% confidence interval upper bound",
+                        }
+                    ]
+                },
+                "valueQuantity": {
+                    "value": decision_output.ci_90[1],
+                    "unit": "%",
+                    "system": "http://unitsofmeasure.org",
+                    "code": "%",
+                },
+            },
+            {
+                "code": {
+                    "coding": [
+                        {
+                            "system": "urn:coldguard:observation-component",
+                            "code": "coldguard-decision",
+                            "display": "ColdGuard decision",
+                        }
+                    ]
+                },
+                "valueCodeableConcept": {
+                    "coding": [
+                        {
+                            "system": "urn:coldguard:decision",
+                            "code": decision,
+                            "display": decision,
+                        }
+                    ],
+                    "text": decision,
+                },
+            },
+        ],
+    }
+
+    if effective_datetime is not None:
+        observation["effectiveDateTime"] = effective_datetime
+
+    if immunization_reference is not None:
+        observation["focus"] = [{"reference": immunization_reference}]
+
+    return observation

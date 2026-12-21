@@ -228,3 +228,100 @@ def test_too_few_samples_is_a_clean_error(samples):
     assert r.returncode == 1
     assert "Traceback" not in r.stderr
     assert "n_mc_samples" in r.stderr
+
+
+def test_fhir_output_with_immunization_reference(tmp_path):
+    output = tmp_path / "observation.json"
+    r = run_cli(
+        "-i", "data/raw/normal_cold_storage.csv",
+        "-v", "DPT",
+        "--samples", "200",
+        "--seed", "1",
+        "--fhir-output", str(output),
+        "--immunization-reference", "Immunization/123",
+    )
+
+    assert r.returncode == 0, r.stderr
+    observation = json.loads(output.read_text(encoding="utf-8"))
+
+    assert observation["resourceType"] == "Observation"
+    assert observation["status"] == "final"
+    assert observation["focus"] == [
+        {"reference": "Immunization/123"}
+    ]
+    assert observation["effectiveDateTime"].endswith("Z")
+    assert len(observation["component"]) == 3
+
+
+def test_fhir_output_without_immunization_reference(tmp_path):
+    output = tmp_path / "observation.json"
+    r = run_cli(
+        "-i", "data/raw/normal_cold_storage.csv",
+        "-v", "DPT",
+        "--samples", "200",
+        "--seed", "1",
+        "--fhir-output", str(output),
+    )
+
+    assert r.returncode == 0, r.stderr
+    observation = json.loads(output.read_text(encoding="utf-8"))
+
+    assert observation["resourceType"] == "Observation"
+    assert "focus" not in observation
+
+
+def test_immunization_reference_requires_fhir_output():
+    r = run_cli(
+        "-i", "data/raw/normal_cold_storage.csv",
+        "-v", "DPT",
+        "--immunization-reference", "Immunization/123",
+    )
+
+    assert r.returncode == 2
+    assert "--immunization-reference requires --fhir-output" in r.stderr
+
+
+def test_fhir_output_does_not_break_json_stdout(tmp_path):
+    output = tmp_path / "observation.json"
+    r = run_cli(
+        "-i", "data/raw/normal_cold_storage.csv",
+        "-v", "DPT",
+        "--samples", "200",
+        "--seed", "1",
+        "--fhir-output", str(output),
+        "--json",
+    )
+
+    assert r.returncode == 0, r.stderr
+    data = json.loads(r.stdout)
+    observation = json.loads(output.read_text(encoding="utf-8"))
+
+    assert data["decision_output"]["decision"] in {
+        "USE", "INVESTIGATE", "DISCARD"
+    }
+    assert observation["resourceType"] == "Observation"
+
+
+def test_fhir_output_rejects_validate_only(tmp_path):
+    output = tmp_path / "observation.json"
+    r = run_cli(
+        "-i", "data/raw/normal_cold_storage.csv",
+        "--validate-only",
+        "--fhir-output", str(output),
+    )
+
+    assert r.returncode == 2
+    assert "FHIR export cannot be used with --validate-only" in r.stderr
+
+
+def test_fhir_and_json_outputs_must_be_different(tmp_path):
+    output = tmp_path / "same.json"
+    r = run_cli(
+        "-i", "data/raw/normal_cold_storage.csv",
+        "-v", "DPT",
+        "--fhir-output", str(output),
+        "--output", str(output),
+    )
+
+    assert r.returncode == 2
+    assert "--fhir-output and --output must use different files" in r.stderr
