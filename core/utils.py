@@ -225,11 +225,17 @@ def parse_csv_log(
     return timestamps, temperatures_C
 
 
-def parse_json_log(data_dict: Dict[str, Any]) -> Tuple[np.ndarray, np.ndarray]:
+def parse_json_log(
+    data_dict: Dict[str, Any], tz: str = "Asia/Kolkata"
+) -> Tuple[np.ndarray, np.ndarray]:
     """Parse a temperature log from a dict (e.g. loaded from JSON).
 
     Expects keys ``timestamps`` (list of ISO-8601 strings or unix ints)
     and ``temperatures_C`` (list of floats).
+
+    Naive ISO-8601 strings (no UTC offset) are interpreted in the IANA
+    timezone *tz*, exactly as in :func:`parse_csv_log`, never in the host
+    machine's local time.
 
     Returns
     -------
@@ -242,12 +248,14 @@ def parse_json_log(data_dict: Dict[str, Any]) -> Tuple[np.ndarray, np.ndarray]:
     if not raw_ts or not raw_tc:
         raise ValueError("data_dict must have 'timestamps' and 'temperatures_C' keys")
 
+    zone = parse_timezone(tz)
     if isinstance(raw_ts[0], (int, float)):
         timestamps = np.asarray(raw_ts, dtype=float)
     else:
-        timestamps = np.array(
-            [dtparser.parse(str(t)).timestamp() for t in raw_ts], dtype=float
-        )
+        parsed: List[float] = []
+        for t in raw_ts:
+            parsed.append(_parse_csv_timestamp(t, zone, parsed[-1] if parsed else None))
+        timestamps = np.array(parsed, dtype=float)
 
     temperatures_C = np.asarray(raw_tc, dtype=float)
     return timestamps, temperatures_C

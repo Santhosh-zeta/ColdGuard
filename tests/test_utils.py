@@ -109,3 +109,36 @@ def test_detect_logging_gaps_uses_custom_max_gap():
     assert gaps[0]["index_before"] == 0
     assert gaps[0]["index_after"] == 1
     assert gaps[0]["duration_hours"] == pytest.approx(3.0)
+
+
+def test_parse_json_log_naive_strings_ignore_host_timezone(monkeypatch):
+    # Naive ISO strings used to be read in the host's local time, so the same
+    # JSON log gave different timestamps on different machines.
+    import time
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    data = {
+        "timestamps": ["2024-07-01T08:00:00", "2024-07-01T09:00:00"],
+        "temperatures_C": [5.0, 5.5],
+    }
+    results = []
+    try:
+        for host_tz in ("UTC", "America/New_York"):
+            monkeypatch.setenv("TZ", host_tz)
+            if hasattr(time, "tzset"):
+                time.tzset()
+            results.append(parse_json_log(data)[0])
+    finally:
+        monkeypatch.undo()
+        if hasattr(time, "tzset"):
+            time.tzset()
+
+    expected = datetime(2024, 7, 1, 8, 0, tzinfo=ZoneInfo("Asia/Kolkata")).timestamp()
+    assert np.allclose(results[0], results[1])
+    assert results[0][0] == pytest.approx(expected)
+
+    ts_ny, _ = parse_json_log(data, tz="America/New_York")
+    assert ts_ny[0] == pytest.approx(
+        datetime(2024, 7, 1, 8, 0, tzinfo=ZoneInfo("America/New_York")).timestamp()
+    )
