@@ -97,4 +97,25 @@ export default {
   // Errors
   errorGeneric: "ଏକ ତ୍ରୁଟି ଘଟିଛି। ଦୟାକରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   errorNetwork: "ନେଟୱର୍କ ତ୍ରୁଟି। ଦୟାକରି ଆପଣଙ୍କ ସଂଯୋଗ ଯାଞ୍ଚ କରନ୍ତୁ।",
+
+  // Logger step, QR import, charts and navigation
+  stepLogger: "ଲଗର୍ (ଇଚ୍ଛାଧୀନ)",
+  scanHint: "ରିଡିଂ ପୂରଣ କରିବାକୁ ଲଗର୍‌ର QR କୋଡ୍ ସ୍କାନ୍ କରନ୍ତୁ, କିମ୍ବା ପଦକ୍ଷେପ 3 ରେ ଲେଖନ୍ତୁ।",
+  loggerId: "ଲଗର୍ ID",
+  loggerIdPlaceholder: "ଲଗର୍ ID ଦିଅନ୍ତୁ",
+  scanLogger: "ଲଗର୍ ସ୍କାନ୍ କରନ୍ତୁ",
+  cancel: "ବାତିଲ୍ କରନ୍ତୁ",
+  cameraPermissionTitle: "କ୍ୟାମେରା ଅନୁମତି",
+  cameraPermissionMessage: "ଲଗର୍ ସ୍କାନ୍ କରିବା ପାଇଁ କ୍ୟାମେରା ଅନୁମତି ଆବଶ୍ୟକ। ଆପଣ ଲଗର୍ ID ହାତରେ ମଧ୍ୟ ଦେଇପାରିବେ।",
+  qrUnrecognisedTitle: "ଚିହ୍ନଟ ହୋଇନଥିବା QR କୋଡ୍",
+  qrUnrecognisedMessage: "ଏହି QR କୋଡ୍ କୌଣସି ସ୍ୱୀକୃତ ଲଗର୍ ଫର୍ମାଟର ନୁହେଁ।",
+  qrInvalidTitle: "ଅବୈଧ ଲଗର୍ ତଥ୍ୟ",
+  qrInvalidMessage: "ଏହି QR କୋଡର ଲଗର୍ ତଥ୍ୟରେ କିଛି ରିଡିଂ ନାହିଁ, ଭୁଲ୍ ଅଛି କିମ୍ବା କ୍ରମରେ ନାହିଁ।",
+  qrImportedTitle: "ଲଗର୍ ତଥ୍ୟ ଆମଦାନି ହେଲା",
+  qrImportedMessage: "{count}ଟି ରିଡିଂ ଆମଦାନି ହେଲା। ବିଶ୍ଳେଷଣ ପୂର୍ବରୁ ଟୀକାର ପ୍ରକାର ଯାଞ୍ଚ କରନ୍ତୁ।",
+  readingsCount: "{count}ଟି ରିଡିଂ",
+  timelineNormal: "ସାଧାରଣ (≤8°C)",
+  timelineExcursion: "ସୀମା ଅତିକ୍ରମ (>8°C)",
+  backToReadings: "ରିଡିଂକୁ ଫେରନ୍ତୁ",
+  changeLanguage: "ଭାଷା ବଦଳାନ୍ତୁ",
 };

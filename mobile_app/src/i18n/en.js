@@ -97,4 +97,25 @@ export default {
   // Errors
   errorGeneric: "An error occurred. Please try again.",
   errorNetwork: "Network error. Please check your connection.",
+
+  // Logger step, QR import, charts and navigation
+  stepLogger: "Logger (optional)",
+  scanHint: "Scan the logger's QR code to fill in the readings, or type them in step 3.",
+  loggerId: "Logger ID",
+  loggerIdPlaceholder: "Enter Logger ID",
+  scanLogger: "Scan Logger",
+  cancel: "Cancel",
+  cameraPermissionTitle: "Camera Permission",
+  cameraPermissionMessage: "Camera access is required to scan the logger. You can still enter the Logger ID manually.",
+  qrUnrecognisedTitle: "Unrecognised QR Code",
+  qrUnrecognisedMessage: "This QR code is not a recognised logger format.",
+  qrInvalidTitle: "Invalid logger data",
+  qrInvalidMessage: "The logger data in this QR code has missing, invalid or out-of-order readings.",
+  qrImportedTitle: "Logger imported",
+  qrImportedMessage: "Imported {count} readings. Check the vaccine type before analysing.",
+  readingsCount: "{count} readings",
+  timelineNormal: "Normal (≤8°C)",
+  timelineExcursion: "Excursion (>8°C)",
+  backToReadings: "Back to readings",
+  changeLanguage: "Change language",
 };
