@@ -13,6 +13,16 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ### Fixed
 - Mobile: the JS engine now computes the probability against the vaccine's own minimum potency threshold (e.g. 67% for OPV) instead of the 0.80/0.67 buckets, and posterior percentiles and median use NumPy-style linear interpolation, matching `core/bayesian.py` (#61)
+- CSV import: a column named `temperature_celsius` is now always used for the readings; before, an earlier column whose name merely contained "temp" (for example `temp_alarm` or `attempt`) was silently analysed instead
+- CSV import: naive timestamps that cross a daylight-saving fall-back (the repeated hour, e.g. with `--tz Europe/London`) are no longer rejected as duplicates; the second occurrence is read as the later instant
+- `parse_json_log` now reads naive ISO-8601 timestamps in an explicit IANA timezone (new `tz=` argument, default `Asia/Kolkata`, as for CSV) instead of the host machine's local time
+- A timezone name too long for the filesystem now gives the usual "Unknown timezone" error (HTTP 422 on `/batch-analyse`) instead of an HTTP 500 / `OSError` that exposed the server's tzdata path
+- `run_analysis` rejects `n_mc_samples` below 2 (0 used to crash with `IndexError`, 1 gave a NaN spread), an `initial_potency` outside 0 to 1 (values above 1 were silently clipped to 100% in the posterior) and a negative or non-finite `logger_accuracy_C` (NaN gave a NaN potency) with a clear `ValueError`. NumPy scalar settings no longer change the input-derived seed; integer settings such as `initial_potency=1` now derive the same seed as `1.0`, so their unseeded results differ from 0.2.0
+- CLI: an `--output` path that cannot be written (missing folder, read-only location) is reported in one line with exit code 1 instead of a traceback, and `--samples` below 2 gives a clear error
+- API: unexpected errors in `/analyse`, `/batch-analyse` and `/export/dhis2` are logged with the exception type only, so exception text that may contain temperature-log or facility data no longer reaches server logs
+- API: `vaccine` and `tz` are limited to 64 characters and DHIS2 `org_unit` to 200, like `label`; these fields are echoed in responses and had no limit
+- API jobs: the TTL now counts from a job's last activity, so a job that runs longer than `COLDGUARD_JOB_TTL_SECONDS` is no longer purged mid-run (its results were lost and polling returned 404); `expires_at` moves forward as the job progresses and finishes
+- API jobs: if a worker process dies, the broken worker pool is replaced instead of failing every later job until the server restarts; only the items that were in flight are reported as errors
 
 ---
 
