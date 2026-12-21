@@ -12,6 +12,10 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 - Odia (ଓଡ଼ିଆ) translation of the mobile app (`or`), added to the language toggle and the i18n tests (#66)
 - Web app redesign: a guided three-step flow (temperature log, vaccine, result) with a design system and theme (`.streamlit/config.toml`), sample logs from `data/raw/` in one click, typed readings in an editable table, a decision card with icon and word (WCAG AA colours), metric tiles (potency, 90% interval, chance above the minimum, MKT, time above 8 °C / below 2 °C), tabs for the restyled charts, segment table, data quality and next steps, and PDF / JSON / segments CSV downloads. CSV upload now uses `core.utils.parse_csv_log` with a logger time-zone choice, and a bad file gets a plain-language message with the row number instead of a traceback.
 - PDF report: decision banner, key figures, temperature chart, next steps, analysis details and a disclaimer footer.
+- Mobile: a small design system in `mobile_app/src/theme/` (colour roles, spacing, radii, typography, 48dp touch target, decision colours) with a test that checks every colour pair against WCAG 2.1 AA; palettes are structured so a dark palette can be added later
+
+### Changed
+- Mobile: refreshed UI. The input screen is three numbered steps (logger, vaccine, temperature log) with inline validation errors; the processing screen has a proper loading card and an in-screen error state with "Back to readings"; results use cards, a decision banner that always pairs colour with an icon and the word, a full-width potency bar with the 90% interval and threshold, and an SVG temperature chart that marks the >8 °C excursion zone. Previously hard-coded English texts (logger ID, QR scan and import messages, chart legends) are now translated in all 7 languages.
 
 ### Fixed
 - Mobile: the JS engine now computes the probability against the vaccine's own minimum potency threshold (e.g. 67% for OPV) instead of the 0.80/0.67 buckets, and posterior percentiles and median use NumPy-style linear interpolation, matching `core/bayesian.py` (#61)
