@@ -44,7 +44,12 @@ def _iso(dt: datetime) -> str:
 
 
 class InMemoryJobStore:
-    """Thread-safe in-memory job store with configurable TTL expiry."""
+    """Thread-safe in-memory job store with configurable TTL expiry.
+
+    The TTL counts from a job's last activity (creation, a status change or
+    progress), so a job that runs longer than the TTL keeps its record and a
+    finished job keeps its results for a full TTL after it ends.
+    """
 
     def __init__(self, ttl_seconds: int = 3600) -> None:
         self.ttl_seconds = ttl_seconds
@@ -101,13 +106,20 @@ class InMemoryJobStore:
                 "progress": dict(rec["progress"]),
             }
 
+    def _touch(self, job_id: str, rec: Dict[str, Any]) -> None:
+        """Record activity on *rec* and push its expiry a full TTL ahead (lock held)."""
+        now = _utc_now()
+        rec["updated_at"] = _iso(now)
+        rec["expires_at"] = _iso(now + timedelta(seconds=self.ttl_seconds))
+        self._monotonic_expiry[job_id] = time.monotonic() + self.ttl_seconds
+
     def update(self, job_id: str, **fields: Any) -> Optional[Dict[str, Any]]:
         with self._lock:
             rec = self._jobs.get(job_id)
             if rec is None:
                 return None
             rec.update(fields)
-            rec["updated_at"] = _iso(_utc_now())
+            self._touch(job_id, rec)
             return {**rec, "progress": dict(rec["progress"])}
 
     def increment_progress(self, job_id: str, completed: int, total: int) -> None:
@@ -117,7 +129,7 @@ class InMemoryJobStore:
             if rec is None:
                 return
             rec["progress"] = {"completed": completed, "total": total, "percent": pct}
-            rec["updated_at"] = _iso(_utc_now())
+            self._touch(job_id, rec)
 
 
 class JobManager:
