@@ -88,7 +88,9 @@ def parse_timezone(tz: str) -> ZoneInfo:
     """Resolve an IANA timezone name or raise a clear ``ValueError``."""
     try:
         return ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError, TypeError) as exc:
+    except (ZoneInfoNotFoundError, ValueError, TypeError, OSError) as exc:
+        # OSError: e.g. a key too long for the filesystem ("File name too
+        # long"), whose message would also expose the tzdata install path.
         raise ValueError(f"Unknown timezone {tz!r}") from exc
 
 

@@ -289,6 +289,19 @@ def test_batch_tz_defaults_to_kolkata_and_forwards_override(client, monkeypatch)
     assert r_bad.status_code == 422
 
 
+def test_batch_overlong_tz_is_422_not_500(client):
+    """A tz key too long for the filesystem used to raise OSError (HTTP 500)."""
+    payload = {
+        "batch": [{"vaccine": "DPT", "csv_data": "timestamp,temperature_celsius\n0,5\n3600,5\n"}],
+        "n_mc_samples": 100,
+        "tz": "a" * 300,
+    }
+    unsafe_client = TestClient(app, raise_server_exceptions=False)
+    r = unsafe_client.post("/batch-analyse", json=payload)
+    assert r.status_code == 422
+    assert "site-packages" not in r.text
+
+
 # ---------------------------------------------------------------------------
 # GET /vaccines/{key}
 # ---------------------------------------------------------------------------

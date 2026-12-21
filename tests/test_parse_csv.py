@@ -161,3 +161,14 @@ def test_duplicate_temperature_columns_use_first(tmp_path):
     f.write_text("timestamp,temp,temperature\n0,5,99\n3600,6,99\n")
     ts, temps = parse_csv_log(f)
     assert list(temps) == [5.0, 6.0]
+
+
+@pytest.mark.parametrize("bad_tz", ["a" * 300, "Asia/" + "x" * 5000])
+def test_overlong_tz_raises_value_error_without_leaking_paths(tmp_path, bad_tz):
+    # ZoneInfo raises OSError ("File name too long") for these keys; that must
+    # surface as the usual ValueError, not an OSError naming the tzdata path.
+    path = tmp_path / "log.csv"
+    path.write_text("timestamp,temperature_celsius\n2024-01-01T00:00:00,5.0\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Unknown timezone") as excinfo:
+        parse_csv_log(path, tz=bad_tz)
+    assert "site-packages" not in str(excinfo.value)
