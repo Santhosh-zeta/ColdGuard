@@ -10,6 +10,8 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 - Type hints for the core analysis API and mypy type checking in CI.
 - Tests: added Hypothesis property-based checks for physical monotonicity across Arrhenius rate, degradation, potency, Mean Kinetic Temperature (MKT), seeded Monte Carlo potency distributions, and freeze-damage retention (#68).
 - Odia (ଓଡ଼ିଆ) translation of the mobile app (`or`), added to the language toggle and the i18n tests (#66)
+- Web app redesign: a guided three-step flow (temperature log, vaccine, result) with a design system and theme (`.streamlit/config.toml`), sample logs from `data/raw/` in one click, typed readings in an editable table, a decision card with icon and word (WCAG AA colours), metric tiles (potency, 90% interval, chance above the minimum, MKT, time above 8 °C / below 2 °C), tabs for the restyled charts, segment table, data quality and next steps, and PDF / JSON / segments CSV downloads. CSV upload now uses `core.utils.parse_csv_log` with a logger time-zone choice, and a bad file gets a plain-language message with the row number instead of a traceback.
+- PDF report: decision banner, key figures, temperature chart, next steps, analysis details and a disclaimer footer.
 
 ### Fixed
 - Mobile: the JS engine now computes the probability against the vaccine's own minimum potency threshold (e.g. 67% for OPV) instead of the 0.80/0.67 buckets, and posterior percentiles and median use NumPy-style linear interpolation, matching `core/bayesian.py` (#61)
