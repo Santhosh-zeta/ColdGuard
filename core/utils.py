@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import hashlib
 import io
+import math
+import operator
 from pathlib import Path
 from typing import IO, Any, Dict, List, Optional, Tuple, TypedDict, Union
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -409,8 +411,9 @@ def run_analysis(
     ------
     ValueError
         If the vaccine is unknown, fewer than 2 readings are given, lengths
-        differ, readings contain NaN/inf, or timestamps are not strictly
-        increasing.
+        differ, readings contain NaN/inf, timestamps are not strictly
+        increasing, ``n_mc_samples`` is below 2, ``initial_potency`` is
+        outside [0, 1], or ``logger_accuracy_C`` is negative or not finite.
 
     Returns
     -------
@@ -452,6 +455,18 @@ def run_analysis(
         raise ValueError(
             "Timestamps must be strictly increasing (found out-of-order or duplicate timestamps)"
         )
+    try:
+        n_mc_samples = operator.index(n_mc_samples)
+    except TypeError:
+        raise ValueError("n_mc_samples must be an integer") from None
+    if n_mc_samples < 2:
+        raise ValueError("n_mc_samples must be at least 2")
+    initial_potency = float(initial_potency)
+    if not (0.0 <= initial_potency <= 1.0):  # also rejects NaN
+        raise ValueError("initial_potency must be a fraction between 0 and 1")
+    logger_accuracy_C = float(logger_accuracy_C)
+    if not (0.0 <= logger_accuracy_C < math.inf):  # also rejects NaN
+        raise ValueError("logger_accuracy_C must be a finite, non-negative number")
     if rng is None:
         if seed is None:
             # No seed given: derive one from the inputs so the same log always

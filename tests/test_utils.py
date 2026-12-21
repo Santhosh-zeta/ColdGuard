@@ -142,3 +142,37 @@ def test_parse_json_log_naive_strings_ignore_host_timezone(monkeypatch):
     assert ts_ny[0] == pytest.approx(
         datetime(2024, 7, 1, 8, 0, tzinfo=ZoneInfo("America/New_York")).timestamp()
     )
+
+
+@pytest.mark.parametrize("kwargs, match", [
+    ({"n_mc_samples": 0}, "n_mc_samples"),       # used to raise IndexError
+    ({"n_mc_samples": 1}, "n_mc_samples"),       # used to give a NaN std
+    ({"n_mc_samples": 2.5}, "n_mc_samples"),
+    ({"initial_potency": float("nan")}, "initial_potency"),  # used to give NaN potency
+    ({"initial_potency": 1.5}, "initial_potency"),  # posterior was silently clipped to 100%
+    ({"initial_potency": -0.1}, "initial_potency"),
+    ({"logger_accuracy_C": float("nan")}, "logger_accuracy_C"),  # used to give NaN potency
+    ({"logger_accuracy_C": -1.0}, "logger_accuracy_C"),  # used to raise "scale < 0"
+])
+def test_run_analysis_rejects_invalid_settings(kwargs, match):
+    from core.utils import run_analysis
+
+    with pytest.raises(ValueError, match=match):
+        run_analysis("DPT", [0.0, 3600.0], [5.0, 6.0], **kwargs)
+
+
+def test_run_analysis_derived_seed_ignores_numpy_scalar_types():
+    # The input-derived seed used repr() of the raw settings, and NumPy 2 reprs
+    # scalars as "np.float64(1.0)", so the same log could get a different seed.
+    from core.utils import run_analysis
+
+    ts, tc = [0.0, 3600.0, 7200.0], [5.0, 6.0, 5.5]
+    plain = run_analysis("DPT", ts, tc, initial_potency=1.0, n_mc_samples=200)
+    numpy_typed = run_analysis(
+        "DPT", ts, tc,
+        initial_potency=np.float64(1.0),
+        n_mc_samples=np.int64(200),
+        logger_accuracy_C=np.float64(0.5),
+    )
+    assert plain["seed"] == numpy_typed["seed"]
+    assert plain["decision_output"].audit_hash == numpy_typed["decision_output"].audit_hash
