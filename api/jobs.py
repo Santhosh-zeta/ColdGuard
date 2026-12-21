@@ -15,7 +15,7 @@ import sys
 import threading
 import time
 import uuid
-from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import BrokenExecutor, Future, ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional
@@ -182,6 +182,17 @@ class JobManager:
                     )
             return self._executor
 
+    def _discard_executor(self, executor: Any) -> None:
+        """Drop a broken pool (e.g. a worker process was killed) so the next
+        job gets a fresh one instead of failing until the server restarts."""
+        with self._lock:
+            if self._executor is executor:
+                self._executor = None
+        try:
+            executor.shutdown(wait=False, cancel_futures=True)
+        except Exception:  # pragma: no cover - best effort on a dead pool
+            pass
+
     def submit(self, items: List[Any], request_ctx: Any) -> Dict[str, Any]:
         with self._lock:
             if len(self._cancel_flags) >= self.max_active_jobs:
@@ -210,19 +221,21 @@ class JobManager:
     ) -> None:
         total = len(items)
         results: List[Optional[dict]] = [None] * total
+        executor = None
 
         try:
             if cancel_event.is_set():
                 return
             self.store.update(job_id, status=JobStatus.RUNNING.value)
             logger.info("job_started job_id=%s", job_id)
-            executor = self._get_executor()
             chunk_size = max(1, self.max_workers * 2)
             completed_count = 0
 
             for start in range(0, total, chunk_size):
                 if cancel_event.is_set():
                     break
+                # Fetched per chunk, so a pool discarded as broken is replaced.
+                executor = self._get_executor()
                 chunk = items[start : start + chunk_size]
                 chunk_futures: Dict[Future, int] = {
                     executor.submit(self.worker_fn, start + offset, item, request_ctx): start + offset
@@ -235,6 +248,8 @@ class JobManager:
                     try:
                         results[idx] = fut.result()
                     except Exception as exc:
+                        if isinstance(exc, BrokenExecutor):
+                            self._discard_executor(executor)
                         results[idx] = {
                             "index": idx,
                             "status": "error",
@@ -272,6 +287,8 @@ class JobManager:
                 )
                 logger.info("job_completed job_id=%s total=%d", job_id, len(final_results))
         except Exception as exc:
+            if isinstance(exc, BrokenExecutor) and executor is not None:
+                self._discard_executor(executor)
             self.store.update(
                 job_id,
                 status=JobStatus.FAILED.value,
