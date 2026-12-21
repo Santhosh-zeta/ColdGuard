@@ -186,3 +186,29 @@ def test_documented_temperature_column_wins_over_earlier_temp_like_column(tmp_pa
     f.write_text(f"{header}\n0,1,5.0\n3600,0,6.0\n", encoding="utf-8")
     _, temps = parse_csv_log(f)
     assert list(temps) == [5.0, 6.0]
+
+
+def test_naive_timestamps_across_dst_fall_back_stay_increasing(tmp_path):
+    # Europe/London repeats 01:00-02:00 on 2026-10-25. A logger writing local
+    # wall-clock time records that hour twice; the log used to be rejected as
+    # having duplicate timestamps.
+    rows = ["00:30", "01:00", "01:30", "01:00", "01:30", "02:00"]
+    f = tmp_path / "dst.csv"
+    f.write_text(
+        "timestamp,temperature_celsius\n"
+        + "".join(f"2026-10-25T{hhmm}:00,5.0\n" for hhmm in rows),
+        encoding="utf-8",
+    )
+    ts, _ = parse_csv_log(f, tz="Europe/London")
+    assert np.all(np.diff(ts) > 0)
+    assert np.allclose(np.diff(ts), 1800.0)
+
+
+def test_genuine_duplicate_naive_timestamps_are_not_shifted(tmp_path):
+    f = tmp_path / "dup.csv"
+    f.write_text(
+        "timestamp,temperature_celsius\n2024-07-01T08:00:00,5\n2024-07-01T08:00:00,5\n",
+        encoding="utf-8",
+    )
+    ts, _ = parse_csv_log(f)
+    assert ts[0] == ts[1]

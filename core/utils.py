@@ -94,10 +94,17 @@ def parse_timezone(tz: str) -> ZoneInfo:
         raise ValueError(f"Unknown timezone {tz!r}") from exc
 
 
-def _parse_csv_timestamp(raw: Any, zone: ZoneInfo) -> float:
+def _parse_csv_timestamp(raw: Any, zone: ZoneInfo, after: Optional[float] = None) -> float:
     dt = dtparser.parse(str(raw))
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=zone)
+        if after is not None and dt.timestamp() <= after:
+            # A naive wall-clock time inside a DST fall-back hour occurs twice.
+            # When the first reading would not move forward, the logger has
+            # entered the repeated hour, so take the second occurrence.
+            later = dt.replace(fold=1)
+            if later.timestamp() > after:
+                dt = later
     return dt.timestamp()
 
 
@@ -194,9 +201,10 @@ def parse_csv_log(
         if np.all(np.abs(timestamps[np.isfinite(timestamps)]) > 1e11):
             timestamps = timestamps / 1000.0
     else:
-        timestamps = np.array(
-            [_parse_csv_timestamp(t, zone) for t in ts_raw], dtype=float
-        )
+        parsed: List[float] = []
+        for t in ts_raw:
+            parsed.append(_parse_csv_timestamp(t, zone, parsed[-1] if parsed else None))
+        timestamps = np.array(parsed, dtype=float)
 
     # Temperatures: numbers as-is; text columns may use a decimal comma ("5,2").
     temp_raw = df["temperature_celsius"]
