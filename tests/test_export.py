@@ -106,3 +106,21 @@ def test_fhir_rejects_non_finite_timestamp(result, timestamp):
             result,
             effective_timestamp=timestamp,
         )
+
+
+def test_fhir_observation_validates_against_r4_model(result):
+    Observation = pytest.importorskip(
+        "fhir.resources.observation"
+    ).Observation
+
+    observation = to_fhir_observation(
+        result,
+        immunization_reference="Immunization/123",
+        effective_timestamp=1694599200,
+    )
+
+    validated = Observation(**observation)
+
+    assert validated.resource_type == "Observation"
+    assert validated.status == "final"
+    assert validated.focus[0].reference == "Immunization/123"

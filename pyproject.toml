@@ -61,6 +61,11 @@ research = [
     "pymc>=5.0.0",
     "arviz>=0.16.0",
 ]
+fhir-r4-test = [
+    "pytest>=7.4.0",
+    "fhir.resources==6.4.0",
+    "pydantic>=1.10.0,<2.0.0",
+]
 
 [project.scripts]
 coldguard = "coldguard_cli:main"
