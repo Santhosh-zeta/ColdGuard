@@ -205,8 +205,10 @@ def analyse(request: AnalysisRequest):
         return AnalysisResponse.from_analysis(result)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"Invalid analysis request: {str(e)}")
-    except Exception:
-        logger.exception("analysis failed")
+    except Exception as e:
+        # Log the exception type only: its message or traceback can carry
+        # temperature-log or facility data, which must never reach logs.
+        logger.error("analysis failed: %s", type(e).__name__)
         raise HTTPException(status_code=400, detail="Analysis failed: internal error")
 
 
@@ -275,7 +277,7 @@ def _analyse_batch_item(index: int, item: BatchItem, req: BatchRequest) -> dict:
     except ValueError as e:
         return {**base, "status": "error", "error": str(e)}
     except Exception as e:
-        logger.exception("batch item %s failed", index)
+        logger.error("batch item %d failed: %s", index, type(e).__name__)
         return {**base, "status": "error", "error": f"{type(e).__name__}: item analysis failed"}
 
 
@@ -328,8 +330,8 @@ def export_dhis2(request: DHIS2ExportRequest):
         return to_dhis2_payload(result, request.org_unit, request.period)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"Invalid export request: {str(e)}")
-    except Exception:
-        logger.exception("DHIS2 export failed")
+    except Exception as e:
+        logger.error("DHIS2 export failed: %s", type(e).__name__)
         raise HTTPException(status_code=400, detail="Export failed: internal error")
 
 
