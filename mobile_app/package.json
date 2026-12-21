@@ -29,7 +29,7 @@
     "react-native-svg": "15.15.4"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.5",
+    "@babel/core": "^8.1.8",
     "jest": "^30.5.2",
     "jest-expo": "~57.0.6"
   },
