@@ -5,7 +5,6 @@ FastAPI's JSON parser. It also handles streaming requests without trusting a
 client-supplied Content-Length. Only bounded data is retained in memory.
 """
 
-import csv
 import io
 import os
 
@@ -31,16 +30,12 @@ def enforce_mc_work_limit(samples: int, readings: int) -> None:
 
 
 def count_csv_readings(csv_data: str) -> int:
-    """Count logical data rows without parsing all CSV fields into memory."""
-    try:
-        rows = csv.reader(io.StringIO(csv_data))
-        # A header precedes readings; skip blank lines like the API CSV parser.
-        count = sum(1 for row in rows if any(value.strip() for value in row))
-        return max(0, count - 1)
-    except csv.Error:
-        # The analyzer will report malformed CSV as an item error. Be
-        # conservative when estimating its budget rather than returning 500.
-        return max(0, len(csv_data.splitlines()) - 1)
+    """Conservatively count data lines without delimiter-dependent parsing."""
+    # Physical lines are a conservative upper bound on logical CSV records,
+    # regardless of delimiter, quoting, or multiline fields. Count without
+    # allocating a list of every line.
+    return max(0, sum(1 for line in io.StringIO(csv_data, newline=None)
+                      if line.strip()) - 1)
 
 
 class RequestBodyLimitMiddleware:
