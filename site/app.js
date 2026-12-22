@@ -20,9 +20,9 @@ const SAMPLES = [
   ["yf_normal_storage.csv", "Yellow fever · normal storage", "YF"],
 ];
 const DECISION = {
-  USE: { icon: "✓", text: "Safe to use" },
-  INVESTIGATE: { icon: "!", text: "Hold and contact your cold-chain officer" },
-  DISCARD: { icon: "✕", text: "Do not administer" },
+  USE: { icon: '<path d="M5 12.5 10 17l9-10"/>', text: "Safe to use. Potency is very likely above the minimum." },
+  INVESTIGATE: { icon: '<path d="M12 6v7"/><path d="M12 17.5v.5"/>', text: "Hold the vials and contact your cold-chain officer." },
+  DISCARD: { icon: '<path d="M6 6l12 12M18 6 6 18"/>', text: "Do not administer. Potency is likely below the minimum." },
 };
 const NEXT = {
   USE: ["Keep the vials in 2–8 °C storage and use them as planned.", "Record this check in your cold-chain register with the audit hash below.", "Check the Vaccine Vial Monitor (VVM) too, if the vial has one."],
@@ -43,7 +43,8 @@ async function init() {
   const cfg = await cRes.json();
   $("ver").textContent = "v" + cfg.version;
   $("vaccine").innerHTML = vaccines.map((v) => `<option value="${esc(v.key)}">${esc(v.name)}</option>`).join("");
-  $("sample").insertAdjacentHTML("beforeend", SAMPLES.map(([f, l]) => `<option value="${f}">${esc(l)}</option>`).join(""));
+  $("chips").innerHTML = SAMPLES.slice(0, 6).map(([f, l]) =>
+    `<button type="button" class="chip" data-f="${esc(f)}" aria-pressed="false">${esc(l)}</button>`).join("");
   showVaccineInfo();
   if (cfg.supabase) await initSupabase(cfg.supabase);
 }
@@ -58,19 +59,26 @@ function showVaccineInfo() {
 async function loadFile(file) {
   if (file.size > 1_000_000) return showError("That file is larger than 1 MB. Split the log or use the CLI.");
   csvText = await file.text();
-  $("dropText").textContent = `${file.name} · ${csvText.trim().split(/\r?\n/).length - 1} readings`;
-  $("sample").value = "";
+  $("dropText").innerHTML = `<b>${esc(file.name)}</b> · ${csvText.trim().split(/\r?\n/).length - 1} readings`;
+  $("drop").classList.add("has");
+  setChip(null);
   hideError();
 }
 
 async function loadSample(name) {
   if (!name) return;
+  setChip(name);
   const res = await fetch(`/samples/${encodeURIComponent(name)}`);
   csvText = await res.text();
   const s = SAMPLES.find((x) => x[0] === name);
   if (s) { $("vaccine").value = s[2]; showVaccineInfo(); }
-  $("dropText").textContent = `Sample: ${s ? s[1] : name}`;
+  $("dropText").innerHTML = `Example: <b>${esc(s ? s[1] : name)}</b>`;
+  $("drop").classList.add("has");
   hideError();
+}
+
+function setChip(name) {
+  document.querySelectorAll("#chips .chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.f === name)));
 }
 
 function showError(msg) { $("error").textContent = msg; $("error").hidden = false; }
@@ -81,7 +89,7 @@ async function analyse(ev) {
   ev.preventDefault();
   if (!csvText) return showError("Choose a temperature log or a sample first.");
   hideError();
-  $("go").disabled = true; $("go").querySelector(".label").textContent = "Analysing…";
+  $("go").disabled = true; $("go").querySelector(".label").textContent = "Checking…";
   try {
     const res = await fetch("/api/analyse", {
       method: "POST",
@@ -95,11 +103,25 @@ async function analyse(ev) {
   } catch (e) {
     showError(e.message);
   } finally {
-    $("go").disabled = false; $("go").querySelector(".label").textContent = "Analyse";
+    $("go").disabled = false; $("go").querySelector(".label").textContent = "Check potency";
   }
 }
 
 function pct(x) { return `${Number(x).toFixed(1)}%`; }
+
+function gauge(value, min, decision) {
+  // Half-circle gauge from 0 to 100% potency, with a tick at the vaccine's minimum.
+  const R = 44, cx = 56, cy = 54;
+  const pt = (p) => { const a = Math.PI * (1 - Math.max(0, Math.min(100, p)) / 100); return [cx + R * Math.cos(a), cy - R * Math.sin(a)]; };
+  const [ex, ey] = pt(value);
+  const [t1x, t1y] = pt(min), a = Math.PI * (1 - min / 100);
+  const color = { USE: "var(--use)", INVESTIGATE: "var(--inv)", DISCARD: "var(--dis)" }[decision];
+  return `<svg class="gauge" viewBox="0 0 112 64" aria-hidden="true">
+    <path class="track" d="M${cx - R},${cy} A${R},${R} 0 0 1 ${cx + R},${cy}"/>
+    <path class="fill" stroke="${color}" d="M${cx - R},${cy} A${R},${R} 0 0 1 ${ex.toFixed(2)},${ey.toFixed(2)}"/>
+    <line class="tick" x1="${(t1x - 8 * Math.cos(a)).toFixed(2)}" y1="${(t1y + 8 * Math.sin(a)).toFixed(2)}" x2="${(t1x + 8 * Math.cos(a)).toFixed(2)}" y2="${(t1y - 8 * Math.sin(a)).toFixed(2)}"/>
+    <text x="${cx}" y="${cy - 4}">${Number(value).toFixed(1)}%</text></svg>`;
+}
 
 function renderResult(r) {
   const d = r.decision_output;
@@ -107,42 +129,60 @@ function renderResult(r) {
   const [lo, hi] = d.ci_90;
   const hours = (r.log_end - r.log_start) / 3600;
   const warns = [
-    ...r.freeze_events.map(() => "Freeze event detected in the log."),
-    ...(r.logging_gaps.length ? [`${r.logging_gaps.length} gap(s) in logging. Unmonitored time is uncertain.`] : []),
+    ...(r.freeze_events.length ? [`Freezing detected (${r.freeze_events.length} event${r.freeze_events.length > 1 ? "s" : ""}).`] : []),
+    ...(r.logging_gaps.length ? [`${r.logging_gaps.length} gap(s) in logging. The time without readings adds uncertainty.`] : []),
     ...r.data_quality_warnings,
   ];
-  const at = (x) => `${Math.max(0, Math.min(100, x))}%`;
+  // Range bar runs from a little below the lowest number shown to 100%.
+  const floor = Math.max(0, Math.floor(Math.min(lo, r.min_potency_pct) / 10) * 10 - 10);
+  const at = (x) => `${Math.max(0, Math.min(100, ((x - floor) / (100 - floor)) * 100)).toFixed(2)}%`;
+  $("empty").hidden = true;
   $("result").innerHTML = `
-    <div class="decision d-${d.decision}">
-      <div class="icon" aria-hidden="true">${meta.icon}</div>
-      <div><h3>${d.decision}</h3><p>${meta.text} · ${esc(r.vaccine_name)}</p></div>
+    <div class="verdict v-${d.decision}">
+      <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24">${meta.icon}</svg></div>
+      <div>
+        <p class="word">${d.decision}</p>
+        <p class="meaning">${meta.text}</p>
+        <p class="vax">${esc(r.vaccine_name)} · minimum potency ${r.min_potency_pct}%</p>
+      </div>
+      ${gauge(d.estimated_potency_pct, r.min_potency_pct, d.decision)}
     </div>
-    <div class="tiles">
-      <div class="tile"><b>${pct(d.estimated_potency_pct)}</b><span>Estimated potency</span></div>
-      <div class="tile"><b>${pct(lo)}–${pct(hi)}</b><span>90% credible interval</span></div>
-      <div class="tile"><b>${pct(100 * d.confidence)}</b><span>Chance potency ≥ ${r.min_potency_pct}%</span></div>
-      <div class="tile"><b>${Number(r.mkt_C).toFixed(1)} °C</b><span>Mean kinetic temperature</span></div>
+    <div class="stats">
+      <div><b>${pct(d.estimated_potency_pct)}</b><span>Estimated potency</span></div>
+      <div><b>${d.confidence >= 0.9995 ? "&gt;99.9%" : d.confidence <= 0.0005 ? "&lt;0.1%" : pct(100 * d.confidence)}</b><span>Chance it meets the minimum</span></div>
+      <div><b>${Number(r.mkt_C).toFixed(1)} °C</b><span>Mean kinetic temperature</span></div>
+      <div><b>${hours.toFixed(1)} h</b><span>Logged, ${r.n_readings} readings</span></div>
     </div>
-    <div class="bar" role="img" aria-label="Potency ${pct(d.estimated_potency_pct)}, interval ${pct(lo)} to ${pct(hi)}, minimum ${r.min_potency_pct}%">
-      <div class="ci" style="left:${at(lo)};width:${Math.max(1, hi - lo)}%"></div>
-      <div class="pt" style="left:${at(d.estimated_potency_pct)}"></div>
-      <div class="th" style="left:${at(r.min_potency_pct)}"></div>
-      <span class="lbl" style="left:${at(r.min_potency_pct)}">min ${r.min_potency_pct}%</span>
+    ${warns.map((w) => `<p class="warn">${esc(w)}</p>`).join("")}
+    <div class="block">
+      <h4>Potency, with a 90% interval</h4>
+      <div class="range" role="img" aria-label="Estimated potency ${pct(d.estimated_potency_pct)}, 90% interval ${pct(lo)} to ${pct(hi)}, minimum ${r.min_potency_pct}%">
+        <div class="ci" style="left:${at(lo)};width:calc(${at(hi)} - ${at(lo)})"></div>
+        <div class="th" style="left:${at(r.min_potency_pct)}"></div>
+        <div class="pt" style="left:${at(d.estimated_potency_pct)}"></div>
+        <span class="lbl start" style="left:0">${floor}%</span>
+        <span class="lbl" style="left:${at(r.min_potency_pct)}">minimum ${r.min_potency_pct}%</span>
+        <span class="lbl end" style="left:100%">100%</span>
+      </div>
+      <p class="hint">Most likely ${pct(d.estimated_potency_pct)}. Nine times in ten, the true value lies between ${pct(lo)} and ${pct(hi)}.</p>
     </div>
     ${chartSvg(csvText)}
-    <p class="muted">${r.n_readings} readings over ${hours.toFixed(1)} hours. Shaded band: 2–8 °C.</p>
-    ${warns.map((w) => `<p class="warn">${esc(w)}</p>`).join("")}
-    <p>${esc(d.explanation)}</p>
-    <div class="next"><h4>What to do next</h4><ul>${NEXT[d.decision].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-      <p class="muted">This is decision support, not a replacement for your programme's SOPs.</p></div>
-    ${segTable(r.segment_attribution)}
-    <p class="muted">Audit hash <code>${esc(d.audit_hash.slice(0, 16))}…</code> · seed ${esc(r.seed_str ?? r.seed)}</p>
+    <div class="block">
+      <h4>What to do next</h4>
+      <ul class="next">${NEXT[d.decision].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    </div>
+    <details>
+      <summary>Why this decision</summary>
+      <p class="explain">${esc(d.explanation)}</p>
+      ${segTable(r.segment_attribution)}
+      <p class="meta">Audit hash <code>${esc(d.audit_hash.slice(0, 16))}…</code> · seed ${esc(r.seed_str ?? r.seed)} · engine ${esc(r.engine_version ?? "")}</p>
+    </details>
     <div class="actions">
-      <button class="ghost" type="button" id="dl">Download result (JSON)</button>
-      ${sb ? `<button class="ghost" type="button" id="save">${user ? "Save to my history" : "Sign in to save"}</button>` : ""}
+      <button class="btn btn-quiet" type="button" id="dl">Download result (JSON)</button>
+      ${sb ? `<button class="btn btn-quiet" type="button" id="save">${user ? "Save to my history" : "Sign in to save"}</button>` : ""}
     </div>`;
   $("result").hidden = false;
-  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  if (window.matchMedia("(max-width: 960px)").matches) $("out").scrollIntoView({ behavior: "smooth", block: "start" });
   $("dl").onclick = () => download(r);
   if ($("save")) $("save").onclick = () => (user ? saveResult() : openSignin());
 }
@@ -153,28 +193,31 @@ function segTable(segs) {
   const when = (t) => new Date(t * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
   const rows = top.map((g) => `<tr><td>${when(g.start_ts)}</td><td>${g.duration_hours.toFixed(1)} h</td>
     <td>${g.mean_temp_C.toFixed(1)} °C</td><td>${(100 * g.degradation_fraction).toFixed(1)}%</td></tr>`).join("");
-  return `<details class="more"><summary>Which parts of the log cost the most potency</summary>
+  return `<h4 class="block">Where the potency was lost</h4>
     <table class="seg"><thead><tr><th>Started</th><th>Length</th><th>Mean temp</th><th>Share of loss</th></tr></thead>
-    <tbody>${rows}</tbody></table></details>`;
+    <tbody>${rows}</tbody></table>`;
 }
 
 function chartSvg(text) {
   const rows = text.trim().split(/\r?\n/).slice(1).map((l) => l.split(/[,;\t]/));
   const pts = rows.map((c) => [Date.parse(c[0].replace(" ", "T")), parseFloat(c[1])]).filter(([t, v]) => !isNaN(t) && !isNaN(v));
   if (pts.length < 2) return "";
-  const W = 760, H = 200, P = 34;
+  const W = 720, H = 200, P = 34;
   const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
   const vs = pts.map((p) => p[1]);
   const lo = Math.min(0, ...vs) - 1, hi = Math.max(10, ...vs) + 1;
   const x = (t) => P + ((t - t0) / (t1 - t0 || 1)) * (W - P - 8);
   const y = (v) => 8 + (1 - (v - lo) / (hi - lo)) * (H - 8 - 24);
   const line = pts.map(([t, v], i) => `${i ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const out = pts.filter(([, v]) => v > 8 || v < 2).map(([t, v]) => `<circle cx="${x(t).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6" fill="#b91c1c"/>`).join("");
+  const out = pts.filter(([, v]) => v > 8 || v < 2).map(([t, v]) => `<circle cx="${x(t).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.6" fill="#b42318"/>`).join("");
   const ticks = [lo, 2, 8, hi].map((v) => Math.round(v)).filter((v, i, a) => a.indexOf(v) === i);
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperature over time">
-    <rect x="${P}" y="${y(8)}" width="${W - P - 8}" height="${y(2) - y(8)}" fill="#dcfce7"/>
-    ${ticks.map((v) => `<text x="${P - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#64748b">${v}°</text>`).join("")}
-    <path d="${line}" fill="none" stroke="#0b6bcb" stroke-width="1.8"/>${out}</svg>`;
+  const grid = ticks.map((v) => `<line x1="${P}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f7"/>`).join("");
+  return `<div class="block"><h4>Temperature over the log</h4>
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperature over time">
+    ${grid}<rect x="${P}" y="${y(8)}" width="${W - P - 8}" height="${y(2) - y(8)}" fill="#e9f7ee"/>
+    ${ticks.map((v) => `<text x="${P - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#5b6478">${v}°</text>`).join("")}
+    <path d="${line}" fill="none" stroke="#0e5fd8" stroke-width="2" stroke-linejoin="round"/>${out}</svg>
+    <div class="legend"><span><i style="background:#e9f7ee;border:1px solid #b7e4c7"></i>Safe range 2–8 °C</span><span><i style="background:#0e5fd8"></i>Logged temperature</span><span><i style="background:#b42318;border-radius:50%"></i>Outside the range</span></div></div>`;
 }
 
 function download(r) {
@@ -243,8 +286,8 @@ async function loadHistory() {
   $("history").hidden = false;
   $("historyList").innerHTML = data.length
     ? data.map((a) => `<li><span>${esc(a.vaccine)} · ${new Date(a.analysed_at).toLocaleString()}</span>
-        <span><span class="pill d-${esc(a.decision)}">${esc(a.decision)}</span> ${pct(a.potency_pct)}</span></li>`).join("")
-    : `<li class="muted">No saved analyses yet.</li>`;
+        <span><span class="pill p-${esc(a.decision)}">${esc(a.decision)}</span> ${pct(a.potency_pct)}</span></li>`).join("")
+    : `<li class="hint">No saved checks yet.</li>`;
 }
 
 // ---------- events ----------
@@ -253,7 +296,7 @@ const drop = $("drop");
 ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("over")));
 drop.addEventListener("drop", (e) => { e.preventDefault(); e.dataTransfer.files[0] && loadFile(e.dataTransfer.files[0]); });
-$("sample").addEventListener("change", (e) => loadSample(e.target.value));
+$("chips").addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) loadSample(c.dataset.f); });
 $("vaccine").addEventListener("change", showVaccineInfo);
 $("form").addEventListener("submit", analyse);
 $("authBtn").addEventListener("click", () => (user ? sb.auth.signOut() : openSignin()));

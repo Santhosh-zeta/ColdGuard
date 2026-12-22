@@ -16,7 +16,7 @@
 
 **[Try it live → coldguard-alpha.vercel.app](https://coldguard-alpha.vercel.app)**
 
-<img src="docs/images/demo-web.gif" alt="Demo: pick a sample temperature log on the hosted web app and get an INVESTIGATE decision with potency, credible interval and a temperature chart" width="720"/>
+<img src="docs/images/demo-web.gif" alt="Demo: pick an example log on the hosted web app and get an INVESTIGATE decision with a potency gauge, key numbers, a 90% interval and a temperature chart" width="720"/>
 
 <sub>The hosted web app analysing the <code>extended_excursion_25c.csv</code> sample for Oral Polio Vaccine.</sub>
 
@@ -174,7 +174,7 @@ print(dec.natural_language_explanation)
 
 | Start | Result |
 |-------|--------|
-| <img src="docs/images/web-home.png" alt="ColdGuard home: how it works, upload a log or pick a sample" width="400"/> | <img src="docs/images/web-results.png" alt="ColdGuard result: INVESTIGATE card, potency tiles, interval bar and temperature chart" width="400"/> |
+| <img src="docs/images/web-home.png" alt="ColdGuard home: upload a log or pick an example, with an empty result panel beside it" width="400"/> | <img src="docs/images/web-results.png" alt="ColdGuard result: INVESTIGATE verdict with a potency gauge, four key numbers, a 90% interval bar, temperature chart and next steps" width="400"/> |
 
 ## Features
 
