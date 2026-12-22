@@ -1,6 +1,9 @@
 blank_issues_enabled: false
 
 contact_links:
+  - name: Frequently Asked Questions
+    url: https://github.com/Santhosh-zeta/ColdGuard/blob/main/docs/FAQ.md
+    about: Read installation, CSV input, and result interpretation answers before opening an issue.
   - name: Logger import adapter roadmap
     url: https://github.com/Santhosh-zeta/ColdGuard/issues/69
     about: See which logger formats are planned before submitting an anonymised export.

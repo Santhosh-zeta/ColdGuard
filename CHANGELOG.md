@@ -7,6 +7,8 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Documentation: added a FAQ covering installation, CSV import, time zones,
+  reproducible CLI runs, MKT versus potency, and medical-device status.
 - Type hints for the core analysis API and mypy type checking in CI.
 - Tests: added Hypothesis property-based checks for physical monotonicity across Arrhenius rate, degradation, potency, Mean Kinetic Temperature (MKT), seeded Monte Carlo potency distributions, and freeze-damage retention (#68).
 - Odia (ଓଡ଼ିଆ) translation of the mobile app (`or`), added to the language toggle and the i18n tests (#66)

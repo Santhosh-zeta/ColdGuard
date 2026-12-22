@@ -134,6 +134,10 @@ graph TB
 
 ## Quick Start
 
+New to ColdGuard? See the [Frequently Asked Questions](docs/FAQ.md) for
+installation help, accepted CSV formats, reproducible runs, and result
+interpretation.
+
 ### Try it in 60 seconds (no extras needed)
 
 ```bash
