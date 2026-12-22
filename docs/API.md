@@ -14,7 +14,7 @@ A FastAPI service that wraps the Python engine. It accepts a temperature log and
 - Base URL (local): `http://localhost:8000`
 - Interactive docs (Swagger UI): `http://localhost:8000/docs`
 - OpenAPI schema: `http://localhost:8000/openapi.json`
-- Authentication: none. The service is intended for self-hosting on a trusted network. Put it behind a reverse proxy with authentication before exposing it publicly.
+- Authentication: optional bearer API key (`COLDGUARD_API_KEY`), disabled by default. `GET /health` remains public.
 - Content type: `application/json` for all request bodies and responses.
 
 ## Running the server
@@ -47,6 +47,28 @@ Quick check that the server is up:
 curl http://localhost:8000/health
 # {"status":"ok","version":"0.2.1"}
 ```
+
+## Deployment authentication
+
+Set a strong random key in the server environment before starting Uvicorn:
+
+```bash
+export COLDGUARD_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+```
+
+Clients must send the same key using the Authorization header:
+
+```bash
+curl -H "Authorization: Bearer $COLDGUARD_API_KEY" http://127.0.0.1:8000/vaccines
+```
+
+Missing or invalid credentials return HTTP 401 with `WWW-Authenticate: Bearer`.
+Only GET /health is exempt. The documentation and OpenAPI endpoints also require
+the header when enabled; Swagger UI does not automatically send it.
+Use HTTPS behind a reverse proxy for network deployments, restrict network access,
+and never commit or log credentials. Rate limiting and request-size protections
+are separate follow-up changes.
 
 ## Endpoints
 
