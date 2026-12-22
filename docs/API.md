@@ -541,7 +541,7 @@ Each element of `segment_attribution` is a dict:
 
 Parse a CSV (a path or an open file object) with a `timestamp` column (ISO 8601 or Unix seconds; `ts`, `time` and `datetime` also work) and a temperature column (`temperature_celsius`, or any name containing `temp`). Naive timestamps (without an explicit UTC offset) are interpreted in `tz` (default `"Asia/Kolkata"`). Comma, semicolon, tab and pipe delimiters, decimal commas, a UTF-8 BOM and cp1252 files are handled. Raises `ValueError` with the columns found or the offending row.
 
-### `parse_json_log(data_dict) -> (timestamps, temperatures_C)`
+### `parse_json_log(data_dict, tz="Asia/Kolkata") -> (timestamps, temperatures_C)`
 
 Parse a dict (for example loaded from JSON) with parallel lists:
 ```json
@@ -550,7 +550,7 @@ Parse a dict (for example loaded from JSON) with parallel lists:
   "temperatures_C": [4.2, 4.1]
 }
 ```
-`timestamps` may be ISO 8601 strings or Unix seconds. Unlike `parse_csv_log`, this function takes no `tz`: naive ISO strings are read in the local time zone of the machine, so include an offset (`+05:30`) or use Unix seconds.
+`timestamps` may be ISO 8601 strings or Unix seconds. As with `parse_csv_log`, naive ISO strings (without an offset) are interpreted in `tz` (default `"Asia/Kolkata"`); strings with an offset and Unix seconds are used as given.
 
 ### `validate_temperature_log(timestamps, temperatures) -> list[str]`
 
