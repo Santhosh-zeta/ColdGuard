@@ -27,13 +27,13 @@ From the repository root:
 pip install -e ".[api]"
 
 # Start the server with auto-reload for development
-python -m uvicorn api.main:app --reload --port 8000
+python -m uvicorn api.main:app --reload --port 8000 --no-proxy-headers
 ```
 
 For a production-style run without auto-reload:
 
 ```bash
-python -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 1
+python -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 1 --no-proxy-headers
 ```
 
 `--host 0.0.0.0` listens on every interface. The API has no authentication, so do this only behind an authenticating reverse proxy. With Docker, `docker compose up api` publishes the API on `127.0.0.1:8000` only.
@@ -71,10 +71,10 @@ All numeric settings must be **positive integers**. Example:
 export COLDGUARD_RATE_LIMIT_REQUESTS=30
 export COLDGUARD_RATE_LIMIT_WINDOW_SECONDS=60
 export COLDGUARD_RATE_LIMIT_MAX_CLIENTS=4096
-python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 1
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
 ```
 
-**Proxy security:** Leave `COLDGUARD_TRUST_PROXY` unset unless all traffic
+**Proxy security:** Uvicorn has its own proxy-header rewriting (enabled by default); run it with `--no-proxy-headers` as in the commands above so only this API's explicit proxy-trust setting determines the rate-limit identity. Leave `COLDGUARD_TRUST_PROXY` unset unless all traffic
 arrives via a trusted reverse proxy that **overwrites** any incoming
 `X-Forwarded-For` from clients. Otherwise attackers could rotate forged
 IP addresses to evade throttling. When disabled, forwarded headers are ignored
