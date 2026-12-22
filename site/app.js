@@ -43,7 +43,7 @@ async function init() {
   const cfg = await cRes.json();
   $("ver").textContent = "v" + cfg.version;
   $("vaccine").innerHTML = vaccines.map((v) => `<option value="${esc(v.key)}">${esc(v.name)}</option>`).join("");
-  $("chips").innerHTML = SAMPLES.slice(0, 8).map(([f, l]) =>
+  $("chips").innerHTML = SAMPLES.slice(0, 6).map(([f, l]) =>
     `<button type="button" class="chip" data-f="${esc(f)}" aria-pressed="false">${esc(l)}</button>`).join("");
   showVaccineInfo();
   if (cfg.supabase) await initSupabase(cfg.supabase);
@@ -120,7 +120,7 @@ function gauge(value, min, decision) {
     <path class="track" d="M${cx - R},${cy} A${R},${R} 0 0 1 ${cx + R},${cy}"/>
     <path class="fill" stroke="${color}" d="M${cx - R},${cy} A${R},${R} 0 0 1 ${ex.toFixed(2)},${ey.toFixed(2)}"/>
     <line class="tick" x1="${(t1x - 8 * Math.cos(a)).toFixed(2)}" y1="${(t1y + 8 * Math.sin(a)).toFixed(2)}" x2="${(t1x + 8 * Math.cos(a)).toFixed(2)}" y2="${(t1y - 8 * Math.sin(a)).toFixed(2)}"/>
-    <text x="${cx}" y="${cy - 4}">${Math.round(value)}%</text></svg>`;
+    <text x="${cx}" y="${cy - 4}">${Number(value).toFixed(1)}%</text></svg>`;
 }
 
 function renderResult(r) {
@@ -149,7 +149,7 @@ function renderResult(r) {
     </div>
     <div class="stats">
       <div><b>${pct(d.estimated_potency_pct)}</b><span>Estimated potency</span></div>
-      <div><b>${pct(100 * d.confidence)}</b><span>Chance it meets the minimum</span></div>
+      <div><b>${d.confidence >= 0.9995 ? "&gt;99.9%" : d.confidence <= 0.0005 ? "&lt;0.1%" : pct(100 * d.confidence)}</b><span>Chance it meets the minimum</span></div>
       <div><b>${Number(r.mkt_C).toFixed(1)} °C</b><span>Mean kinetic temperature</span></div>
       <div><b>${hours.toFixed(1)} h</b><span>Logged, ${r.n_readings} readings</span></div>
     </div>
