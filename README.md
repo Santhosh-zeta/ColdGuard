@@ -14,9 +14,11 @@
 
 [हिन्दी](README.hi.md) · [User guide](docs/USER_GUIDE.md) · [Science](docs/SCIENCE.md) · [API](docs/API.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-<img src="docs/images/demo.gif" alt="Demo: upload a temperature log, get a USE decision with potency, confidence interval and charts" width="720"/>
+**[Try it live → coldguard-alpha.vercel.app](https://coldguard-alpha.vercel.app)**
 
-<sub>Screen recording of the web app analysing <code>data/raw/demo_dpt_power_outage.csv</code> (a 10-hour excursion above 8 °C that peaks at 14.3 °C).</sub>
+<img src="docs/images/demo-web.gif" alt="Demo: pick a sample temperature log on the hosted web app and get an INVESTIGATE decision with potency, credible interval and a temperature chart" width="720"/>
+
+<sub>The hosted web app analysing the <code>extended_excursion_25c.csv</code> sample for Oral Polio Vaccine.</sub>
 
 </div>
 
@@ -167,6 +169,12 @@ dec = result["decision_output"]
 print(dec.decision.value, round(dec.estimated_potency_pct, 1), dec.ci_90)
 print(dec.natural_language_explanation)
 ```
+
+## Screenshots
+
+| Start | Result |
+|-------|--------|
+| <img src="docs/images/web-home.png" alt="ColdGuard home: how it works, upload a log or pick a sample" width="400"/> | <img src="docs/images/web-results.png" alt="ColdGuard result: INVESTIGATE card, potency tiles, interval bar and temperature chart" width="400"/> |
 
 ## Features
 
