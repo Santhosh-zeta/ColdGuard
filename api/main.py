@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from api.jobs import JobManager, JobQueueFullError
+from api.rate_limit import api_rate_limit
 from core import __version__
 from core.export import to_dhis2_payload
 from core.utils import parse_csv_text, parse_timezone, run_analysis
@@ -41,6 +42,8 @@ app = FastAPI(
     description="Kinetic-Bayesian vaccine potency estimator",
     version=__version__,
 )
+
+app.middleware("http")(api_rate_limit)
 
 
 # Request/Response models
