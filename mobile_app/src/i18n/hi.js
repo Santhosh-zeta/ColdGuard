@@ -97,4 +97,25 @@ export default {
   // Errors
   errorGeneric: "एक त्रुटि हुई। कृपया पुनः प्रयास करें।",
   errorNetwork: "नेटवर्क त्रुटि। कृपया अपना कनेक्शन जांचें।",
+
+  // Logger step, QR import, charts and navigation
+  stepLogger: "लॉगर (वैकल्पिक)",
+  scanHint: "रीडिंग भरने के लिए लॉगर का QR कोड स्कैन करें, या उन्हें चरण 3 में लिखें।",
+  loggerId: "लॉगर आईडी",
+  loggerIdPlaceholder: "लॉगर आईडी दर्ज करें",
+  scanLogger: "लॉगर स्कैन करें",
+  cancel: "रद्द करें",
+  cameraPermissionTitle: "कैमरा अनुमति",
+  cameraPermissionMessage: "लॉगर स्कैन करने के लिए कैमरा अनुमति आवश्यक है। आप लॉगर आईडी हाथ से भी दर्ज कर सकते हैं।",
+  qrUnrecognisedTitle: "QR कोड पहचाना नहीं गया",
+  qrUnrecognisedMessage: "यह QR कोड किसी मान्य लॉगर प्रारूप का नहीं है।",
+  qrInvalidTitle: "अमान्य लॉगर डेटा",
+  qrInvalidMessage: "इस QR कोड के लॉगर डेटा में कुछ रीडिंग अधूरी, अमान्य या गलत क्रम में हैं।",
+  qrImportedTitle: "लॉगर डेटा आयात हुआ",
+  qrImportedMessage: "{count} रीडिंग आयात की गईं। विश्लेषण से पहले वैक्सीन का प्रकार जाँचें।",
+  readingsCount: "{count} रीडिंग",
+  timelineNormal: "सामान्य (≤8°C)",
+  timelineExcursion: "तापमान विचलन (>8°C)",
+  backToReadings: "रीडिंग पर वापस जाएँ",
+  changeLanguage: "भाषा बदलें",
 };

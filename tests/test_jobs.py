@@ -146,3 +146,67 @@ def test_worker_exception_is_sanitized():
         raise AssertionError("Job did not complete in time")
     finally:
         manager.shutdown()
+
+
+def test_job_running_longer_than_ttl_keeps_its_results():
+    # The TTL used to count from submission, so a job that ran longer than
+    # the TTL was purged mid-run and its results were lost (404 on poll).
+    def _slow_worker(idx, item, ctx):
+        time.sleep(0.6)
+        return {"index": idx, "status": "error", "error": "stub"}
+
+    manager = JobManager(worker_fn=_slow_worker, ttl_seconds=1, max_workers=1, backend="thread")
+    try:
+        rec = manager.submit(["a", "b", "c"], None)
+        deadline = time.monotonic() + 10.0
+        final = None
+        while time.monotonic() < deadline:
+            final = manager.get_job(rec["job_id"])
+            assert final is not None, "job record expired while the job was still active"
+            if final["status"] == "completed":
+                break
+            time.sleep(0.05)
+        assert final is not None and final["status"] == "completed"
+        assert len(final["results"]) == 3
+        assert final["expires_at"] > final["created_at"]
+        time.sleep(1.1)
+        assert manager.get_job(rec["job_id"]) is None
+    finally:
+        manager.shutdown()
+
+
+def test_broken_executor_is_replaced_for_later_jobs():
+    # A dead worker process (OOM kill, segfault) breaks the pool; the broken
+    # pool used to be cached, so every later job failed until a restart.
+    from concurrent.futures import BrokenExecutor
+
+    class _BrokenPool:
+        def submit(self, *args, **kwargs):
+            raise BrokenExecutor("worker process died")
+
+        def shutdown(self, wait=True, cancel_futures=False):
+            pass
+
+    def _ok_worker(idx, item, ctx):
+        return {"index": idx, "status": "error", "error": "stub"}
+
+    manager = JobManager(worker_fn=_ok_worker, backend="thread")
+    manager._executor = _BrokenPool()
+
+    def _wait(job_id):
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            cur = manager.get_job(job_id)
+            if cur and cur["status"] in ("completed", "failed", "cancelled"):
+                return cur
+            time.sleep(0.02)
+        raise AssertionError("job did not finish")
+
+    try:
+        first = _wait(manager.submit(["a"], None)["job_id"])
+        assert first["status"] == "failed"
+        second = _wait(manager.submit(["a", "b"], None)["job_id"])
+        assert second["status"] == "completed"
+        assert len(second["results"]) == 2
+    finally:
+        manager.shutdown()

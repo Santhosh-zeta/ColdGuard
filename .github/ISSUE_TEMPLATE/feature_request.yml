@@ -1,0 +1,75 @@
+name: Feature request
+description: Suggest a new feature or an improvement to an existing one.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [open issues](https://github.com/Santhosh-zeta/ColdGuard/issues) and the roadmap in the README first; your idea may already be tracked. Open-ended ideas can start in [Discussions](https://github.com/Santhosh-zeta/ColdGuard/discussions).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or impossible today, and for whom (ANMs, cold-chain officers, district staff, researchers, developers)?
+      placeholder: ANMs at outreach sessions cannot ... because ...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should ColdGuard do? For scientific features, include the method or equations and references.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Scientific engine (core/)
+        - CLI
+        - Web app
+        - REST API
+        - Mobile app
+        - Translations
+        - Integrations (DHIS2, loggers, FHIR, ...)
+        - Docs
+        - CI, packaging or deployment
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve the problem, and why this one is better.
+  - type: textarea
+    id: impact
+    attributes:
+      label: Field impact
+      description: How would this change cold-chain practice? Who uses it, how often, and what does it save (doses, time, errors)?
+  - type: textarea
+    id: references
+    attributes:
+      label: Scientific references
+      description: Required for changes to the kinetic model, uncertainty model, thresholds or vaccine parameters. DOIs, WHO document numbers or package inserts.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will we know it is done? A short checklist helps contributors and reviewers.
+      placeholder: |
+        - [ ] ...
+        - [ ] Tests cover ...
+        - [ ] Docs updated
+  - type: dropdown
+    id: implement
+    attributes:
+      label: Would you like to implement it?
+      options:
+        - Yes, assign me once the idea is agreed
+        - Maybe, with some guidance
+        - No, I am proposing it for someone else
+    validations:
+      required: true

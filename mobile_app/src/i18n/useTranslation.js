@@ -26,3 +26,15 @@ export function useTranslation() {
 
   return { t, lang };
 }
+
+/**
+ * Fill `{name}` placeholders in a translated string:
+ *   formatString(t('readingsCount'), { count: 12 }) -> "12 readings"
+ * Unknown placeholders are left as they are so a missing value is visible.
+ */
+export function formatString(template, values = {}) {
+  if (typeof template !== 'string') return template;
+  return template.replace(/\{(\w+)\}/g, (match, name) =>
+    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match
+  );
+}

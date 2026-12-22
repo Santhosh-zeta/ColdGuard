@@ -1,22 +1,29 @@
 import React, { useRef, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  TextInput, Alert,
+  View, Text, StyleSheet, ScrollView, TextInput, Alert,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Picker } from '@react-native-picker/picker';
-import { useTranslation } from '../i18n/useTranslation';
-import {
-  VACCINE_DB,
-  monteCarloSamples,
-  computePosteriorSummary,
-  makeDecision
-} from '../engine/arrhenius';
+import { useTranslation, formatString } from '../i18n/useTranslation';
+import { VACCINE_DB } from '../engine/arrhenius';
 import {
   parseLoggerQr, readingsToRows, QrPayloadError, MIN_TEMP_C, MAX_TEMP_C,
 } from '../engine/qrPayload';
+import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
+import StepHeader from '../components/ui/StepHeader';
+import Icon from '../components/ui/Icon';
+import { colors, radii, spacing, typography, touchTarget } from '../theme';
 
 const VACCINES = Object.keys(VACCINE_DB);
+
+// QR error code -> translated message key (codes come from engine/qrPayload.js)
+const QR_ERROR_MESSAGES = {
+  empty: 'qrUnrecognisedMessage',
+  unrecognised: 'qrUnrecognisedMessage',
+  tooFewReadings: 'needTwoReadings',
+  temperatureOutOfRange: 'invalidTempError',
+};
 
 export default function InputScreen({ navigation }) {
   const { t } = useTranslation();
@@ -26,6 +33,7 @@ export default function InputScreen({ navigation }) {
     { time: '', temp: '' },
     { time: '', temp: '' },
   ]);
+  const [formError, setFormError] = useState(null);
 
   const [loggerId, setLoggerId] = useState('');
   const [scannerVisible, setScannerVisible] = useState(false);
@@ -41,10 +49,7 @@ export default function InputScreen({ navigation }) {
       const result = await requestPermission();
 
       if (!result.granted) {
-        Alert.alert(
-          'Camera Permission',
-          'Camera access is required to scan the logger. You can still enter the Logger ID manually.'
-        );
+        Alert.alert(t('cameraPermissionTitle'), t('cameraPermissionMessage'));
         return;
       }
     }
@@ -64,11 +69,10 @@ export default function InputScreen({ navigation }) {
       parsed = parseLoggerQr(data);
     } catch (e) {
       if (e instanceof QrPayloadError) {
+        const unrecognised = e.code === 'unrecognised' || e.code === 'empty';
         Alert.alert(
-          e.code === 'unrecognised' || e.code === 'empty'
-            ? 'Unrecognised QR Code'
-            : 'Invalid logger data',
-          e.message
+          t(unrecognised ? 'qrUnrecognisedTitle' : 'qrInvalidTitle'),
+          t(QR_ERROR_MESSAGES[e.code] || 'qrInvalidMessage')
         );
         return;
       }
@@ -78,15 +82,17 @@ export default function InputScreen({ navigation }) {
     if (parsed.loggerId) setLoggerId(parsed.loggerId);
     if (parsed.readings) {
       setRows(readingsToRows(parsed.readings));
+      setFormError(null);
       Alert.alert(
-        'Logger imported',
-        `Imported ${parsed.readings.length} readings. Check the vaccine type, then tap Analyze.`
+        t('qrImportedTitle'),
+        formatString(t('qrImportedMessage'), { count: parsed.readings.length })
       );
     }
     setScannerVisible(false);
   };
 
   const updateRow = (idx, field, value) => {
+    setFormError(null);
     setRows(prev => {
       const next = [...prev];
       next[idx] = { ...next[idx], [field]: value };
@@ -98,7 +104,7 @@ export default function InputScreen({ navigation }) {
     const valid = rows.filter(r => r.time.trim() && r.temp.trim());
 
     if (valid.length < 2) {
-      Alert.alert(t('error'), t('needTwoReadings'));
+      setFormError(t('needTwoReadings'));
       return;
     }
 
@@ -113,18 +119,19 @@ export default function InputScreen({ navigation }) {
     );
 
     if (timestamps.some(isNaN) || temperatures.some(isNaN)) {
-      Alert.alert(t('error'), t('invalidData'));
+      setFormError(t('invalidData'));
       return;
     }
     if (temperatures.some(v => v < MIN_TEMP_C || v > MAX_TEMP_C)) {
-      Alert.alert(t('error'), t('invalidTempError'));
+      setFormError(t('invalidTempError'));
       return;
     }
     if (timestamps.some((v, i) => i > 0 && v <= timestamps[i - 1])) {
-      Alert.alert(t('error'), t('invalidData'));
+      setFormError(t('invalidData'));
       return;
     }
 
+    setFormError(null);
     navigation.navigate('Processing', {
       vaccine,
       timestamps,
@@ -134,270 +141,272 @@ export default function InputScreen({ navigation }) {
 
   return (
     <ScrollView
-      style={styles.container}
+      style={styles.screen}
+      contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>
+      <Text style={styles.title} accessibilityRole="header">
         {t('inputTitle')}
       </Text>
+      <Text style={styles.subtitle}>{t('appTagline')}</Text>
 
-      {/* Logger ID */}
-      <Text style={styles.label}>
-        Logger ID
-      </Text>
+      {/* Step 1 – Logger */}
+      <Card>
+        <StepHeader step={1} title={t('stepLogger')} hint={t('scanHint')} />
 
-      <View style={styles.loggerRow}>
+        <Text style={styles.label} nativeID="loggerIdLabel">
+          {t('loggerId')}
+        </Text>
         <TextInput
-          style={[styles.input, styles.loggerInput]}
-          placeholder="Enter Logger ID"
+          style={styles.input}
+          placeholder={t('loggerIdPlaceholder')}
+          placeholderTextColor={colors.placeholder}
           value={loggerId}
           onChangeText={setLoggerId}
           autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel={t('loggerId')}
+          accessibilityLabelledBy="loggerIdLabel"
         />
 
-        <TouchableOpacity
-          style={styles.scanBtn}
-          onPress={openScanner}
-        >
-          <Text style={styles.scanBtnText}>
-            Scan Logger
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* QR Scanner */}
-      {scannerVisible && (
-        <View style={styles.scannerContainer}>
-          <CameraView
-            style={styles.camera}
-            facing="back"
-            barcodeScannerSettings={{
-              barcodeTypes: ['qr', 'dataMatrix'],
-            }}
-            onBarcodeScanned={handleBarcodeScanned}
-          />
-
-          <TouchableOpacity
-            style={styles.closeScannerBtn}
-            onPress={() => setScannerVisible(false)}
-          >
-            <Text style={styles.closeScannerText}>
-              Cancel
-            </Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* Vaccine */}
-      <Text style={styles.label}>
-        {t('vaccineType')}
-      </Text>
-
-      <View style={styles.pickerWrapper}>
-        <Picker
-          selectedValue={vaccine}
-          onValueChange={setVaccine}
-          style={styles.picker}
-        >
-          {VACCINES.map(v => (
-            <Picker.Item
-              key={v}
-              label={t('vaccines')?.[v] || VACCINE_DB[v].name}
-              value={v}
+        {scannerVisible ? (
+          <View style={styles.scannerContainer}>
+            <CameraView
+              style={styles.camera}
+              facing="back"
+              barcodeScannerSettings={{
+                barcodeTypes: ['qr', 'dataMatrix'],
+              }}
+              onBarcodeScanned={handleBarcodeScanned}
             />
-          ))}
-        </Picker>
-      </View>
-
-      {/* Temperature Log */}
-      <Text style={styles.label}>
-        {t('temperatureLog')}
-      </Text>
-
-      <Text style={styles.hint}>
-        {t('formatHint')}
-      </Text>
-
-      {rows.map((row, idx) => (
-        <View key={idx} style={styles.row}>
-          <TextInput
-            style={[styles.input, styles.inputWide]}
-            placeholder="2024-09-01T08:00:00"
-            value={row.time}
-            onChangeText={v =>
-              updateRow(idx, 'time', v)
-            }
+            <Button
+              label={t('cancel')}
+              variant="secondary"
+              icon="close"
+              onPress={() => setScannerVisible(false)}
+              style={styles.scannerCancel}
+            />
+          </View>
+        ) : (
+          <Button
+            label={t('scanLogger')}
+            variant="secondary"
+            icon="scan"
+            onPress={openScanner}
+            style={styles.scanBtn}
           />
+        )}
+      </Card>
 
-          <TextInput
-            style={[styles.input, styles.inputNarrow]}
-            placeholder="°C"
-            value={row.temp}
-            keyboardType="decimal-pad"
-            onChangeText={v =>
-              updateRow(idx, 'temp', v)
-            }
-          />
+      {/* Step 2 – Vaccine */}
+      <Card>
+        <StepHeader step={2} title={t('vaccineType')} />
+        <View style={styles.pickerWrapper}>
+          <Picker
+            selectedValue={vaccine}
+            onValueChange={setVaccine}
+            style={styles.picker}
+            accessibilityLabel={t('vaccineType')}
+          >
+            {VACCINES.map(v => (
+              <Picker.Item
+                key={v}
+                label={t('vaccines')?.[v] || VACCINE_DB[v].name}
+                value={v}
+              />
+            ))}
+          </Picker>
         </View>
-      ))}
+      </Card>
 
-      <TouchableOpacity
-        style={styles.addBtn}
-        onPress={addRow}
-      >
-        <Text style={styles.addBtnText}>
-          {t('addRow')}
-        </Text>
-      </TouchableOpacity>
+      {/* Step 3 – Temperature log */}
+      <Card>
+        <StepHeader step={3} title={t('temperatureLog')} hint={t('formatHint')} />
 
-      <TouchableOpacity
-        style={styles.analyzeBtn}
-        onPress={analyze}
-      >
-        <Text style={styles.analyzeBtnText}>
-          {t('analyze')}
-        </Text>
-      </TouchableOpacity>
+        <View style={styles.columnHeaders} importantForAccessibility="no-hide-descendants">
+          <Text style={[styles.columnHeader, styles.indexCol]}>#</Text>
+          <Text style={[styles.columnHeader, styles.timeCol]}>{t('timestampLabel')}</Text>
+          <Text style={[styles.columnHeader, styles.tempCol]}>°C</Text>
+        </View>
+
+        {rows.map((row, idx) => (
+          <View key={idx} style={styles.row}>
+            <Text style={[styles.rowIndex, styles.indexCol]}>{idx + 1}</Text>
+            <TextInput
+              style={[styles.input, styles.timeCol]}
+              placeholder="2024-09-01T08:00:00"
+              placeholderTextColor={colors.placeholder}
+              value={row.time}
+              autoCapitalize="none"
+              autoCorrect={false}
+              accessibilityLabel={`${t('timestampLabel')} ${idx + 1}`}
+              onChangeText={v => updateRow(idx, 'time', v)}
+            />
+            <TextInput
+              style={[styles.input, styles.tempCol]}
+              placeholder="°C"
+              placeholderTextColor={colors.placeholder}
+              value={row.temp}
+              keyboardType="decimal-pad"
+              accessibilityLabel={`${t('temperatureC')} ${idx + 1}`}
+              onChangeText={v => updateRow(idx, 'temp', v)}
+            />
+          </View>
+        ))}
+
+        <Button
+          label={t('addRow')}
+          variant="ghost"
+          icon="plus"
+          onPress={addRow}
+          style={styles.addBtn}
+        />
+      </Card>
+
+      {formError ? (
+        <View
+          style={styles.errorBox}
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+        >
+          <Icon name="alert" size={22} color={colors.dangerText} />
+          <View style={styles.errorTextWrap}>
+            <Text style={styles.errorTitle}>{t('error')}</Text>
+            <Text style={styles.errorText}>{formError}</Text>
+          </View>
+        </View>
+      ) : null}
+
+      <Button label={t('analyze')} onPress={analyze} style={styles.analyzeBtn} />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#f0f4f8',
-    padding: 16,
+    backgroundColor: colors.background,
   },
-
+  content: {
+    padding: spacing.lg,
+    paddingBottom: spacing.xxl,
+  },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#1565C0',
-    marginBottom: 16,
+    ...typography.title,
+    color: colors.textPrimary,
   },
-
+  subtitle: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginTop: spacing.xxs,
+    marginBottom: spacing.lg,
+  },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
-    marginTop: 12,
+    ...typography.label,
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
   },
-
-  hint: {
-    fontSize: 12,
-    color: '#666',
-    marginBottom: 8,
-  },
-
-  pickerWrapper: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
+  input: {
+    minHeight: touchTarget,
+    backgroundColor: colors.surface,
+    borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: '#ddd',
-    marginBottom: 4,
+    borderColor: colors.borderStrong,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    color: colors.textPrimary,
+    ...typography.body,
   },
-
+  scanBtn: {
+    marginTop: spacing.md,
+  },
+  scannerContainer: {
+    marginTop: spacing.md,
+    borderRadius: radii.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  camera: {
+    height: 320,
+  },
+  scannerCancel: {
+    borderRadius: 0,
+    borderWidth: 0,
+    borderTopWidth: 1,
+  },
+  pickerWrapper: {
+    minHeight: touchTarget + 4,
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+  },
   picker: {
-    height: 50,
+    minHeight: touchTarget + 4,
+    color: colors.textPrimary,
   },
-
+  columnHeaders: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  columnHeader: {
+    ...typography.caption,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
   row: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 6,
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
-
-  input: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ddd',
-    padding: 10,
-    fontSize: 13,
+  rowIndex: {
+    ...typography.label,
+    color: colors.textMuted,
+    textAlign: 'center',
   },
-
-  inputWide: {
+  indexCol: {
+    width: 24,
+    textAlign: 'center',
+  },
+  timeCol: {
     flex: 3,
   },
-
-  inputNarrow: {
-    flex: 1,
+  tempCol: {
+    flex: 1.4,
   },
-
-  loggerRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
-  },
-
-  loggerInput: {
-    flex: 1,
-  },
-
-  scanBtn: {
-    backgroundColor: '#2E7D32',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  scanBtnText: {
-    color: '#fff',
-    fontWeight: '700',
-  },
-
-  scannerContainer: {
-    height: 400,
-    marginTop: 8,
-    marginBottom: 16,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-
-  camera: {
-    flex: 1,
-  },
-
-  closeScannerBtn: {
-    backgroundColor: '#333',
-    padding: 12,
-    alignItems: 'center',
-  },
-
-  closeScannerText: {
-    color: '#fff',
-    fontWeight: '700',
-  },
-
   addBtn: {
-    padding: 10,
-    alignItems: 'center',
-    marginTop: 4,
+    marginTop: spacing.xs,
+    alignSelf: 'flex-start',
   },
-
-  addBtnText: {
-    color: '#1565C0',
-    fontWeight: '600',
+  errorBox: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    alignItems: 'flex-start',
+    backgroundColor: colors.dangerSoft,
+    borderColor: colors.danger,
+    borderWidth: 1,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
   },
-
+  errorTextWrap: {
+    flex: 1,
+  },
+  errorTitle: {
+    ...typography.bodyStrong,
+    color: colors.dangerText,
+  },
+  errorText: {
+    ...typography.body,
+    color: colors.dangerText,
+    marginTop: spacing.xxs,
+  },
   analyzeBtn: {
-    backgroundColor: '#1565C0',
-    borderRadius: 10,
-    padding: 16,
-    alignItems: 'center',
-    marginTop: 16,
-    marginBottom: 32,
-  },
-
-  analyzeBtnText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-
-  disabled: {
-    opacity: 0.6,
+    marginTop: spacing.xs,
+    minHeight: 56,
   },
 });

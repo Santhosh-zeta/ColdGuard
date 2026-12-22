@@ -1,0 +1,23 @@
+# ColdGuard web app configuration. Streamlit reads this file when the app is
+# started from the repository root:  streamlit run web_app/app.py
+# Colour pairs are chosen to pass WCAG 2.1 AA (see web_app/theme.py).
+
+[theme]
+base = "light"
+primaryColor = "#0B5FA5"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F7FB"
+textColor = "#0F1B2D"
+font = "sans serif"
+
+[server]
+# Logger exports are small; this keeps an accidental huge upload from
+# exhausting memory on a shared server.
+maxUploadSize = 10
+
+[browser]
+# A public-health tool should not phone home.
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

@@ -15,7 +15,7 @@ import sys
 import threading
 import time
 import uuid
-from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import BrokenExecutor, Future, ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional
@@ -44,7 +44,12 @@ def _iso(dt: datetime) -> str:
 
 
 class InMemoryJobStore:
-    """Thread-safe in-memory job store with configurable TTL expiry."""
+    """Thread-safe in-memory job store with configurable TTL expiry.
+
+    The TTL counts from a job's last activity (creation, a status change or
+    progress), so a job that runs longer than the TTL keeps its record and a
+    finished job keeps its results for a full TTL after it ends.
+    """
 
     def __init__(self, ttl_seconds: int = 3600) -> None:
         self.ttl_seconds = ttl_seconds
@@ -101,13 +106,20 @@ class InMemoryJobStore:
                 "progress": dict(rec["progress"]),
             }
 
+    def _touch(self, job_id: str, rec: Dict[str, Any]) -> None:
+        """Record activity on *rec* and push its expiry a full TTL ahead (lock held)."""
+        now = _utc_now()
+        rec["updated_at"] = _iso(now)
+        rec["expires_at"] = _iso(now + timedelta(seconds=self.ttl_seconds))
+        self._monotonic_expiry[job_id] = time.monotonic() + self.ttl_seconds
+
     def update(self, job_id: str, **fields: Any) -> Optional[Dict[str, Any]]:
         with self._lock:
             rec = self._jobs.get(job_id)
             if rec is None:
                 return None
             rec.update(fields)
-            rec["updated_at"] = _iso(_utc_now())
+            self._touch(job_id, rec)
             return {**rec, "progress": dict(rec["progress"])}
 
     def increment_progress(self, job_id: str, completed: int, total: int) -> None:
@@ -117,7 +129,7 @@ class InMemoryJobStore:
             if rec is None:
                 return
             rec["progress"] = {"completed": completed, "total": total, "percent": pct}
-            rec["updated_at"] = _iso(_utc_now())
+            self._touch(job_id, rec)
 
 
 class JobManager:
@@ -170,6 +182,17 @@ class JobManager:
                     )
             return self._executor
 
+    def _discard_executor(self, executor: Any) -> None:
+        """Drop a broken pool (e.g. a worker process was killed) so the next
+        job gets a fresh one instead of failing until the server restarts."""
+        with self._lock:
+            if self._executor is executor:
+                self._executor = None
+        try:
+            executor.shutdown(wait=False, cancel_futures=True)
+        except Exception:  # pragma: no cover - best effort on a dead pool
+            pass
+
     def submit(self, items: List[Any], request_ctx: Any) -> Dict[str, Any]:
         with self._lock:
             if len(self._cancel_flags) >= self.max_active_jobs:
@@ -198,19 +221,21 @@ class JobManager:
     ) -> None:
         total = len(items)
         results: List[Optional[dict]] = [None] * total
+        executor = None
 
         try:
             if cancel_event.is_set():
                 return
             self.store.update(job_id, status=JobStatus.RUNNING.value)
             logger.info("job_started job_id=%s", job_id)
-            executor = self._get_executor()
             chunk_size = max(1, self.max_workers * 2)
             completed_count = 0
 
             for start in range(0, total, chunk_size):
                 if cancel_event.is_set():
                     break
+                # Fetched per chunk, so a pool discarded as broken is replaced.
+                executor = self._get_executor()
                 chunk = items[start : start + chunk_size]
                 chunk_futures: Dict[Future, int] = {
                     executor.submit(self.worker_fn, start + offset, item, request_ctx): start + offset
@@ -223,6 +248,8 @@ class JobManager:
                     try:
                         results[idx] = fut.result()
                     except Exception as exc:
+                        if isinstance(exc, BrokenExecutor):
+                            self._discard_executor(executor)
                         results[idx] = {
                             "index": idx,
                             "status": "error",
@@ -260,6 +287,8 @@ class JobManager:
                 )
                 logger.info("job_completed job_id=%s total=%d", job_id, len(final_results))
         except Exception as exc:
+            if isinstance(exc, BrokenExecutor) and executor is not None:
+                self._discard_executor(executor)
             self.store.update(
                 job_id,
                 status=JobStatus.FAILED.value,

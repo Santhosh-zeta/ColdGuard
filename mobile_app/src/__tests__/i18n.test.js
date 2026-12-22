@@ -34,3 +34,23 @@ describe("i18n key parity with en", () => {
     expect({ missing, extra }).toEqual({ missing: [], extra: [] });
   });
 });
+
+describe("formatString", () => {
+  const { formatString } = require("../i18n/useTranslation");
+
+  it("fills named placeholders", () => {
+    expect(formatString(en.readingsCount, { count: 12 })).toBe("12 readings");
+  });
+
+  it("leaves unknown placeholders visible", () => {
+    expect(formatString("{count} of {total}", { count: 1 })).toBe("1 of {total}");
+  });
+
+  it.each(Object.keys(LANGUAGES))("%s keeps the same placeholders as en", lang => {
+    const placeholders = s => (typeof s === "string" ? (s.match(/\{\w+\}/g) || []).sort() : []);
+    const mismatched = Object.keys(en)
+      .filter(k => typeof en[k] === "string")
+      .filter(k => JSON.stringify(placeholders(en[k])) !== JSON.stringify(placeholders(LANGUAGES[lang][k])));
+    expect(mismatched).toEqual([]);
+  });
+});

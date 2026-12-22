@@ -1,0 +1,16 @@
+# Vercel deploys only the hosted web app (vercel_app.py + site/ + engine).
+# requirements.txt pulls every extra (Streamlit, Jupyter, ...); Vercel
+# installs from pyproject.toml instead.
+requirements.txt
+mobile_app/
+notebooks/
+paper/
+tests/
+docs/
+validation/
+simulation/
+web_app/
+.github/
+supabase/
+data/validation/
+*.ipynb

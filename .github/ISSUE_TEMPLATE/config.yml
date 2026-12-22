@@ -1,15 +1,18 @@
 blank_issues_enabled: false
 
 contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Santhosh-zeta/ColdGuard/security/policy
+    about: Please report vulnerabilities privately as described in SECURITY.md, not in a public issue.
+  - name: Ask a question or share an idea
+    url: https://github.com/Santhosh-zeta/ColdGuard/discussions
+    about: Questions, ideas and discussion of the science (parameters, validation data, uncertainty) go in GitHub Discussions.
+  - name: Find an issue to work on (WOCS)
+    url: https://github.com/Santhosh-zeta/ColdGuard/blob/main/CONTRIBUTING.md#picking-and-claiming-an-issue-wocs
+    about: How levels work, how to claim an issue and how to get your first PR merged.
   - name: Logger import adapter roadmap
     url: https://github.com/Santhosh-zeta/ColdGuard/issues/69
     about: See which logger formats are planned before submitting an anonymised export.
-  - name: Ask a Question
-    url: https://github.com/Santhosh-zeta/ColdGuard/discussions
-    about: Use GitHub Discussions for questions, ideas, and general conversation about ColdGuard.
-  - name: Scientific Discussion
-    url: https://github.com/Santhosh-zeta/ColdGuard/discussions/categories/science
-    about: Discuss Arrhenius parameters, validation data, and kinetic modelling methodology.
-  - name: WHO Cold Chain Resources
+  - name: WHO cold chain resources
     url: https://www.who.int/teams/immunization-vaccines-and-biologicals/essential-programme-on-immunization/cold-chain
     about: Official WHO guidance on vaccine cold chain management.

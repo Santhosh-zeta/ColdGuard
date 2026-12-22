@@ -43,3 +43,8 @@ node_modules/
 .expo/
 *.lock
 config.bat
+
+# Local secrets (see .env.example)
+.env
+.env.*
+!.env.example

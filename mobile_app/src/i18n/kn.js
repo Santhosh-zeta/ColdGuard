@@ -100,4 +100,25 @@ export default {
   // Errors
   errorGeneric: "ಒಂದು ದೋಷ ಸಂಭವಿಸಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   errorNetwork: "ನೆಟ್‌ವರ್ಕ್ ದೋಷ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಇಂಟರ್‌ನೆಟ್ ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸಿ.",
+
+  // Logger step, QR import, charts and navigation
+  stepLogger: "ಲಾಗರ್ (ಐಚ್ಛಿಕ)",
+  scanHint: "ಓದುವಿಕೆಗಳನ್ನು ತುಂಬಲು ಲಾಗರ್‌ನ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, ಅಥವಾ ಹಂತ 3 ರಲ್ಲಿ ನಮೂದಿಸಿ.",
+  loggerId: "ಲಾಗರ್ ID",
+  loggerIdPlaceholder: "ಲಾಗರ್ ID ನಮೂದಿಸಿ",
+  scanLogger: "ಲಾಗರ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
+  cancel: "ರದ್ದುಮಾಡಿ",
+  cameraPermissionTitle: "ಕ್ಯಾಮೆರಾ ಅನುಮತಿ",
+  cameraPermissionMessage: "ಲಾಗರ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ಅಗತ್ಯ. ನೀವು ಲಾಗರ್ ID ಅನ್ನು ಕೈಯಾರೆಯೂ ನಮೂದಿಸಬಹುದು.",
+  qrUnrecognisedTitle: "ಗುರುತಿಸಲಾಗದ QR ಕೋಡ್",
+  qrUnrecognisedMessage: "ಈ QR ಕೋಡ್ ಗುರುತಿಸಲಾದ ಲಾಗರ್ ಸ್ವರೂಪದಲ್ಲಿಲ್ಲ.",
+  qrInvalidTitle: "ಅಮಾನ್ಯ ಲಾಗರ್ ಡೇಟಾ",
+  qrInvalidMessage: "ಈ QR ಕೋಡ್‌ನ ಲಾಗರ್ ಡೇಟಾದಲ್ಲಿ ಕೆಲವು ಓದುವಿಕೆಗಳು ಕಾಣೆಯಾಗಿವೆ, ತಪ್ಪಾಗಿವೆ ಅಥವಾ ಕ್ರಮ ತಪ್ಪಿವೆ.",
+  qrImportedTitle: "ಲಾಗರ್ ಡೇಟಾ ಆಮದು ಆಗಿದೆ",
+  qrImportedMessage: "{count} ಓದುವಿಕೆಗಳನ್ನು ಆಮದು ಮಾಡಲಾಗಿದೆ. ವಿಶ್ಲೇಷಿಸುವ ಮೊದಲು ಲಸಿಕೆ ಪ್ರಕಾರವನ್ನು ಪರಿಶೀಲಿಸಿ.",
+  readingsCount: "{count} ಓದುವಿಕೆಗಳು",
+  timelineNormal: "ಸಾಮಾನ್ಯ (≤8°C)",
+  timelineExcursion: "ಮಿತಿ ಮೀರಿದೆ (>8°C)",
+  backToReadings: "ಓದುವಿಕೆಗಳಿಗೆ ಹಿಂತಿರುಗಿ",
+  changeLanguage: "ಭಾಷೆ ಬದಲಿಸಿ",
 };

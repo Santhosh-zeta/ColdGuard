@@ -289,6 +289,19 @@ def test_batch_tz_defaults_to_kolkata_and_forwards_override(client, monkeypatch)
     assert r_bad.status_code == 422
 
 
+def test_batch_overlong_tz_is_422_not_500(client):
+    """A tz key too long for the filesystem used to raise OSError (HTTP 500)."""
+    payload = {
+        "batch": [{"vaccine": "DPT", "csv_data": "timestamp,temperature_celsius\n0,5\n3600,5\n"}],
+        "n_mc_samples": 100,
+        "tz": "a" * 300,
+    }
+    unsafe_client = TestClient(app, raise_server_exceptions=False)
+    r = unsafe_client.post("/batch-analyse", json=payload)
+    assert r.status_code == 422
+    assert "site-packages" not in r.text
+
+
 # ---------------------------------------------------------------------------
 # GET /vaccines/{key}
 # ---------------------------------------------------------------------------
@@ -350,3 +363,85 @@ def test_get_vaccine_case_insensitive(client):
 
         assert response.status_code == 200
         assert response.json()["key"] == "DPT"
+
+
+# ---------------------------------------------------------------------------
+# Privacy: unexpected errors must not put log or facility data into logs
+# ---------------------------------------------------------------------------
+
+SENTINEL = "PHC-PRIVATE-FACILITY-4242"
+
+
+def _formatted_api_logs(caplog):
+    import logging
+
+    fmt = logging.Formatter("%(message)s")
+    return "\n".join(fmt.format(r) for r in caplog.records if r.name == "coldguard.api")
+
+
+@pytest.mark.parametrize("path, extra", [
+    ("/analyse", {}),
+    ("/export/dhis2", {"org_unit": "DiszpKrYNg8"}),
+])
+def test_unexpected_error_logs_exclude_exception_text(client, monkeypatch, caplog, path, extra):
+    import logging
+
+    from api import main as api_main
+
+    def _boom(**kwargs):
+        raise RuntimeError(SENTINEL)
+
+    monkeypatch.setattr(api_main, "run_analysis", _boom)
+    payload = {"vaccine": "DPT", "timestamps": [0, 3600], "temperatures_c": [5.0, 5.5], **extra}
+    with caplog.at_level(logging.INFO, logger="coldguard.api"):
+        r = client.post(path, json=payload)
+    assert r.status_code == 400
+    assert SENTINEL not in r.text
+    logs = _formatted_api_logs(caplog)
+    assert "RuntimeError" in logs
+    assert SENTINEL not in logs
+
+
+def test_batch_item_error_logs_exclude_exception_text(client, monkeypatch, caplog):
+    import logging
+
+    from api import main as api_main
+
+    def _boom(**kwargs):
+        raise RuntimeError(SENTINEL)
+
+    monkeypatch.setattr(api_main, "run_analysis", _boom)
+    payload = {
+        "batch": [{"vaccine": "DPT", "csv_data": "timestamp,temperature_celsius\n0,5\n3600,5\n",
+                   "label": SENTINEL}],
+        "n_mc_samples": 100,
+    }
+    with caplog.at_level(logging.INFO, logger="coldguard.api"):
+        r = client.post("/batch-analyse", json=payload)
+    assert r.status_code == 200
+    assert r.json()["results"][0]["status"] == "error"
+    logs = _formatted_api_logs(caplog)
+    assert "RuntimeError" in logs
+    assert SENTINEL not in logs
+
+
+# ---------------------------------------------------------------------------
+# Unbounded string fields were echoed back (org_unit six times per payload)
+# ---------------------------------------------------------------------------
+
+def test_overlong_org_unit_rejected(client):
+    payload = {"vaccine": "DPT", "timestamps": [0, 3600], "temperatures_c": [5.0, 5.5],
+               "org_unit": "x" * 201}
+    assert client.post("/export/dhis2", json=payload).status_code == 422
+
+
+def test_overlong_vaccine_rejected(client):
+    long_key = "D" * 10_000
+    r = client.post("/analyse", json={"vaccine": long_key, "timestamps": [0, 3600],
+                                      "temperatures_c": [5.0, 5.5]})
+    assert r.status_code == 422
+    r = client.post("/batch-analyse", json={
+        "batch": [{"vaccine": long_key, "csv_data": "timestamp,temperature_celsius\n0,5\n3600,5\n"}],
+        "n_mc_samples": 100,
+    })
+    assert r.status_code == 422
