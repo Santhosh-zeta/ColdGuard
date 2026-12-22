@@ -25,6 +25,7 @@ from .bayesian import monte_carlo_potency_distribution, compute_posterior_summar
 from .decision import Decision, DecisionOutput, make_decision
 from .utils import (
     parse_csv_log,
+    parse_csv_text,
     parse_json_log,
     validate_temperature_log,
     detect_freeze_events,
@@ -55,6 +56,7 @@ __all__ = [
     "DecisionOutput",
     "make_decision",
     "parse_csv_log",
+    "parse_csv_text",
     "parse_json_log",
     "validate_temperature_log",
     "detect_freeze_events",

@@ -212,3 +212,19 @@ def test_genuine_duplicate_naive_timestamps_are_not_shifted(tmp_path):
     )
     ts, _ = parse_csv_log(f)
     assert ts[0] == ts[1]
+
+
+def test_parse_csv_text_matches_parse_csv_log_and_never_reads_paths(tmp_path):
+    """CSV received over the network goes through parse_csv_text, which treats
+    its input only as CSV content, never as a file path."""
+    from core.utils import parse_csv_log, parse_csv_text
+
+    text = "\ufefftimestamp,temperature_celsius\n2024-09-01 08:00:00,4.2\n2024-09-01 09:00:00,5.1\n"
+    f = tmp_path / "log.csv"
+    f.write_text(text, encoding="utf-8")
+    ts_a, temps_a = parse_csv_text(text)
+    ts_b, temps_b = parse_csv_log(f)
+    assert list(ts_a) == list(ts_b)
+    assert list(temps_a) == list(temps_b)
+    with pytest.raises(ValueError):
+        parse_csv_text(str(f))  # a path string is just bad CSV, not a file to open

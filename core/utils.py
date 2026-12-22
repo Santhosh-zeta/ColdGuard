@@ -146,9 +146,23 @@ def parse_csv_log(
         Messages name the columns that were found or the offending row, so
         the user can fix the file.
     """
-    zone = parse_timezone(tz)
-
+    parse_timezone(tz)
     text, label = _read_text(filepath)
+    return parse_csv_text(text, tz=tz, label=label)
+
+
+def parse_csv_text(
+    text: str, tz: str = "Asia/Kolkata", label: str = "<input>"
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Parse temperature-log CSV *text* (already read into memory).
+
+    Same rules and return values as :func:`parse_csv_log`; use this for CSV
+    received over the network so the data can never be treated as a path.
+    *label* names the source in error messages.
+    """
+    zone = parse_timezone(tz)
+    if text.startswith("\ufeff"):
+        text = text[1:]
     delimiter = _detect_delimiter(text)
     try:
         df = pd.read_csv(io.StringIO(text), sep=delimiter, skipinitialspace=True)

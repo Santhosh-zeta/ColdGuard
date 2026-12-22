@@ -7,6 +7,7 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- `core.utils.parse_csv_text()` parses CSV that is already in memory. The API's `/batch-analyse` and the hosted web app use it, so CSV text received over the network can never be treated as a file path (CodeQL `py/path-injection`).
 - Hosted web app for Vercel (`vercel_app.py`, `site/`): upload a log or pick a sample and get the decision, potency, 90% interval and MKT in the browser, with bounded requests and optional sign-in to keep a history of analysis summaries in Supabase. See `docs/DEPLOY.md`.
 - Optional database: a `coldguard` schema for a shared Supabase project (`supabase/migrations/`), with `profiles` and `analyses` tables, row level security on both, lazy profile creation and no patient or facility fields; documented in `docs/DATABASE.md` with `.env.example`. The apps still work fully offline; history sync (#73) and the district dashboard (#75) can build on it.
 - Type hints for the core analysis API and mypy type checking in CI.

@@ -8,7 +8,6 @@ Usage:
     python -m uvicorn api.main:app --reload --port 8000
 """
 
-import io
 import logging
 import os
 import sys
@@ -28,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from api.jobs import JobManager, JobQueueFullError
 from core import __version__
 from core.export import to_dhis2_payload
-from core.utils import parse_csv_log, parse_timezone, run_analysis
+from core.utils import parse_csv_text, parse_timezone, run_analysis
 from core.vaccine_params import VACCINE_DB
 
 logger = logging.getLogger("coldguard.api")
@@ -258,7 +257,7 @@ def _analyse_batch_item(index: int, item: BatchItem, req: BatchRequest) -> dict:
         return {**base, "status": "error",
                 "error": f"Unknown vaccine. Must be one of: {', '.join(VACCINE_DB)}"}
     try:
-        ts, temps = parse_csv_log(io.StringIO(item.csv_data), tz=req.tz)
+        ts, temps = parse_csv_text(item.csv_data, tz=req.tz)
         if len(ts) < 2:
             raise ValueError("At least 2 temperature readings required")
         if len(ts) > MAX_READINGS:

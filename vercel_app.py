@@ -12,7 +12,6 @@ the analysis *summary* to their own history in Supabase from the browser
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 from pathlib import Path
@@ -24,7 +23,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from api.main import AnalysisResponse
 from core import __version__
-from core.utils import parse_csv_log, parse_timezone, run_analysis
+from core.utils import parse_csv_text, parse_timezone, run_analysis
 from core.vaccine_params import VACCINE_DB
 
 ROOT = Path(__file__).parent
@@ -99,7 +98,7 @@ def analyse(req: WebAnalysisRequest) -> dict:
     if req.vaccine not in VACCINE_DB:
         raise HTTPException(422, f"Unknown vaccine. Choose one of: {', '.join(VACCINE_DB)}")
     try:
-        ts, temps = parse_csv_log(io.StringIO(req.csv_data), tz=req.tz)
+        ts, temps = parse_csv_text(req.csv_data, tz=req.tz)
         if len(ts) < 2:
             raise ValueError("The log needs at least 2 readings.")
         if len(ts) > MAX_READINGS:
