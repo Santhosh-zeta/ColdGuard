@@ -504,4 +504,6 @@ if __name__ == "__main__":
     import uvicorn
     # Loopback by default: the API has no authentication. Set COLDGUARD_HOST=0.0.0.0
     # only behind an authenticating reverse proxy.
-    uvicorn.run(app, host=os.environ.get("COLDGUARD_HOST", "127.0.0.1"), port=8000)
+    # Never let Uvicorn rewrite client IPs from X-Forwarded-For implicitly.
+    # Our limiter explicitly controls proxy trust with COLDGUARD_TRUST_PROXY.
+    uvicorn.run(app, host=os.environ.get("COLDGUARD_HOST", "127.0.0.1"), port=8000, proxy_headers=False)
