@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from api.jobs import JobManager, JobQueueFullError
+from api.rate_limit import api_rate_limit
 from core import __version__
 from core.export import to_dhis2_payload
 from core.utils import parse_csv_text, parse_timezone, run_analysis
@@ -41,6 +42,8 @@ app = FastAPI(
     description="Kinetic-Bayesian vaccine potency estimator",
     version=__version__,
 )
+
+app.middleware("http")(api_rate_limit)
 
 
 # Request/Response models
@@ -501,4 +504,6 @@ if __name__ == "__main__":
     import uvicorn
     # Loopback by default: the API has no authentication. Set COLDGUARD_HOST=0.0.0.0
     # only behind an authenticating reverse proxy.
-    uvicorn.run(app, host=os.environ.get("COLDGUARD_HOST", "127.0.0.1"), port=8000)
+    # Never let Uvicorn rewrite client IPs from X-Forwarded-For implicitly.
+    # Our limiter explicitly controls proxy trust with COLDGUARD_TRUST_PROXY.
+    uvicorn.run(app, host=os.environ.get("COLDGUARD_HOST", "127.0.0.1"), port=8000, proxy_headers=False)
