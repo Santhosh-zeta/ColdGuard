@@ -54,10 +54,11 @@ class SlidingWindowLimiter:
             self._clients.clear()
 
     def check(
-        self, client: str, *, requests: int, seconds: int, max_clients: int
+        self, client: str, *, requests: int, seconds: int, max_clients: int,
+        now: float | None = None,
     ) -> int | None:
         """Return Retry-After seconds if denied, otherwise record and allow."""
-        now = time.monotonic()
+        now = time.monotonic() if now is None else now
         cutoff = now - seconds
         with self._lock:
             bucket = self._clients.get(client)
