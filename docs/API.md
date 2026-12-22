@@ -35,6 +35,8 @@ For a production-style run without auto-reload:
 python -m uvicorn api.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
+`--host 0.0.0.0` listens on every interface. The API has no authentication, so do this only behind an authenticating reverse proxy. With Docker, `docker compose up api` publishes the API on `127.0.0.1:8000` only.
+
 > **Note:** Keep `--workers 1` when using the in-memory `/jobs` queue (multi-worker deployments do not share job state).
 
 Running `python api/main.py` also starts the server, on `127.0.0.1:8000` (set `COLDGUARD_HOST=0.0.0.0` to listen on all interfaces, only behind an authenticating proxy).
@@ -43,7 +45,7 @@ Quick check that the server is up:
 
 ```bash
 curl http://localhost:8000/health
-# {"status":"ok","version":"1.0.0"}
+# {"status":"ok","version":"0.2.1"}
 ```
 
 ## Deployment authentication
@@ -77,7 +79,11 @@ are separate follow-up changes.
 | `GET` | `/vaccines` | List the supported vaccines and whether each is freeze-sensitive |
 | `GET` | `/vaccines/{key}` | Get full kinetic parameters for specific vaccine |
 | `POST` | `/analyse` | Analyse a temperature log and return potency and a decision |
-| `POST` | `/batch-analyse` | Analyse many CSV logs in one request; see [`POST /batch-analyse`](#post-batch-analyse) |
+| `POST` | `/batch-analyse` | Analyse up to 100 CSV logs in one request; see [`POST /batch-analyse`](#post-batch-analyse) |
+| `POST` | `/export/dhis2` | Analyse a log and return a DHIS2 `dataValues` payload; see [`POST /export/dhis2`](#post-exportdhis2) |
+| `POST` | `/jobs` | Submit up to 5,000 CSV logs for asynchronous analysis; see [Async batch jobs](#async-batch-jobs-rest-api) |
+| `GET` | `/jobs/{job_id}` | Poll an async job's progress and results |
+| `DELETE` | `/jobs/{job_id}` | Cancel an async job |
 
 ---
 
@@ -90,14 +96,14 @@ Liveness check.
 | Field | Type | Description |
 |-------|------|-------------|
 | `status` | string | Always `"ok"` when the service is running |
-| `version` | string | API version (`"1.0.0"`) |
+| `version` | string | ColdGuard package version, e.g. `"0.2.1"` |
 
 ```bash
 curl http://localhost:8000/health
 ```
 
 ```json
-{"status": "ok", "version": "1.0.0"}
+{"status": "ok", "version": "0.2.1"}
 ```
 
 ---
@@ -208,11 +214,12 @@ Estimates vaccine potency from a temperature log.
 | Field | Type | Required | Default | Constraints | Description |
 |-------|------|----------|---------|-------------|-------------|
 | `vaccine` | string | yes | | Must be a key from `GET /vaccines` | Vaccine code, e.g. `"DPT"` |
-| `timestamps` | array of number | yes | | At least 2 values; same length as `temperatures_c` | Unix time in seconds for each reading |
-| `temperatures_c` | array of number | yes | | At least 2 values; each between -30 and 60 | Temperature in °C for each reading |
+| `timestamps` | array of number | yes | | 2 to 100,000 values, strictly increasing; same length as `temperatures_c` | Unix time in seconds for each reading |
+| `temperatures_c` | array of number | yes | | 2 to 100,000 values; each between -30 and 60 | Temperature in °C for each reading |
 | `n_mc_samples` | integer | no | `1000` | 100 to 100000 | Number of Monte Carlo samples for uncertainty propagation |
 | `initial_potency` | number | no | `1.0` | 0 to 1 | Potency fraction at manufacture (1.0 = 100%) |
 | `logger_accuracy_c` | number | no | `0.5` | 0.1 to 2.0 | Temperature sensor uncertainty in °C |
+| `seed` | integer | no | derived from the inputs | 0 or more | Random seed for the Monte Carlo step. Without it, a seed is derived from the request, so the same request always gives the same result. |
 
 Notes:
 - `timestamps` are read as Unix seconds. A 1-hour logging interval is 3600 seconds apart.
@@ -234,9 +241,10 @@ Notes:
 | `potency_mean_pct` | number | Posterior mean potency (Monte Carlo) in percent. |
 | `mkt_C` | number | WHO Mean Kinetic Temperature for the log, in °C |
 | `point_estimate_potency` | number | Point-estimate potency as a fraction from 0 to 1 |
-| `freeze_events` | array of object | Detected freezing intervals (empty if none). Each object has `start_ts`, `end_ts` and `min_temp_C`. |
-| `data_quality_warnings` | array of string | Warnings about the input log, such as out-of-range values or non-monotonic timestamps |
-| `logging_gaps` | array of object | Gaps in the log. Each object has `gap_start`, `gap_end` and `gap_hours`. |
+| `seed` | integer | The seed used for the Monte Carlo step (yours, or the derived one) |
+| `freeze_events` | array of object | Runs of readings below 0 °C (empty if none). Each object has `start_index`, `end_index` (reading indices), `min_temp_C` and `duration_readings`. |
+| `data_quality_warnings` | array of string | Warnings about the input log, such as gaps over 4 hours or out-of-range values |
+| `logging_gaps` | array of object | Gaps over 4 hours. Each object has `index_before`, `index_after` (reading indices) and `duration_hours`. A gap over 24 hours turns a USE into INVESTIGATE. |
 | `segment_attribution` | array of object | Per-interval breakdown of degradation (see below) |
 
 Each element of `segment_attribution`:
@@ -253,8 +261,9 @@ Each element of `segment_attribution`:
 
 | Status | When | Body |
 |--------|------|------|
-| `422 Unprocessable Entity` | A field is missing, has the wrong type, or breaks a constraint above (unknown vaccine, mismatched list lengths, temperature out of range, and so on) | FastAPI validation detail, with `loc` and `msg` for each problem |
-| `400 Bad Request` | The request is valid but the analysis failed inside the engine | `{"detail": "Analysis failed: <reason>"}` |
+| `422 Unprocessable Entity` | A field is missing, has the wrong type, or breaks a constraint above (unknown vaccine, mismatched list lengths, temperature out of range, timestamps not increasing, and so on) | FastAPI validation detail, with `loc` and `msg` for each problem |
+| `422 Unprocessable Entity` | The engine rejected the log (for example non-finite values) | `{"detail": "Invalid analysis request: <reason>"}` |
+| `400 Bad Request` | An unexpected error inside the engine. Details are logged on the server, not returned. | `{"detail": "Analysis failed: internal error"}` |
 
 #### Example request
 
@@ -279,15 +288,16 @@ curl -X POST http://localhost:8000/analyse \
   "vaccine_name": "DPT (Diphtheria-Pertussis-Tetanus)",
   "decision_output": {
     "decision": "USE",
-    "estimated_potency_pct": 99.90,
-    "ci_90": [99.59, 99.998],
+    "estimated_potency_pct": 99.897,
+    "ci_90": [99.639, 99.998],
     "confidence": 1.0,
-    "explanation": "ColdGuard estimates DPT (Diphtheria-Pertussis-Tetanus) potency at 99.9% (90% CI: 99.6–100.0%). ... It is safe to USE this vaccine.",
-    "audit_hash": "3e81881e1a25310a26c33709e59f8904abd4ccfccbd975030d41653a6ef6ec8c"
+    "explanation": "ColdGuard estimates DPT (Diphtheria-Pertussis-Tetanus) potency at 99.9% (90% CI: 99.6–100.0%). ... The batch may be used if no other concerns apply (check VVM status).",
+    "audit_hash": "70f93749dd6b031868e0b0655905b844dab4411342de9e2a61b45f60cff390c2"
   },
-  "potency_mean_pct": 99.97,
-  "mkt_C": 9.32,
+  "potency_mean_pct": 99.897,
+  "mkt_C": 9.627,
   "point_estimate_potency": 0.99974,
+  "seed": 2840777999108166677,
   "freeze_events": [],
   "data_quality_warnings": [],
   "logging_gaps": [],
@@ -306,7 +316,7 @@ curl -X POST http://localhost:8000/analyse \
 }
 ```
 
-The `segment_attribution` array contains one entry per interval, so the full response has 11 entries. The values above are from a run of this example against the current code.
+The `segment_attribution` array contains one entry per interval, so the full response has 11 entries. The values above are from a run of this example against v0.2.0 (numbers rounded); because the seed is derived from the request, you should get the same values.
 
 #### Example: invalid vaccine
 
@@ -324,8 +334,10 @@ HTTP/1.1 422 Unprocessable Entity
 
 #### Example: Python client
 
+`httpx` is installed by the `dev` extra; `requests` works the same way.
+
 ```python
-import requests
+import httpx
 
 payload = {
     "vaccine": "DPT",
@@ -333,7 +345,7 @@ payload = {
     "temperatures_c": [5.2, 6.1, 4.8],
     "n_mc_samples": 1000,
 }
-resp = requests.post("http://localhost:8000/analyse", json=payload, timeout=60)
+resp = httpx.post("http://localhost:8000/analyse", json=payload, timeout=60)
 resp.raise_for_status()
 result = resp.json()
 print(result["decision_output"]["decision"], result["decision_output"]["estimated_potency_pct"])
@@ -349,7 +361,9 @@ Returns the service name, version, the path to the interactive docs, and a short
 
 ## `POST /batch-analyse`
 
-Analyse many lots in one request (hospital audits, CI pipelines). Each item carries CSV text with a timestamp column and a temperature column. Pass an optional top-level `tz` IANA timezone (default `"Asia/Kolkata"`) to control how naive CSV timestamps are interpreted. Items are processed independently: a bad item is returned with `"status": "error"` and does not fail the batch. Up to 100 items per request.
+Analyse many lots in one request (hospital audits, CI pipelines). Each item carries CSV text with a timestamp column and a temperature column. Pass an optional top-level `tz` IANA timezone (default `"Asia/Kolkata"`) to control how naive CSV timestamps are interpreted. Items are processed independently: a bad item is returned with `"status": "error"` and an `"error"` message, and does not fail the batch. Limits: 1 to 100 items, at most 5,000,000 characters of CSV and 100,000 readings per item, and `label` up to 200 characters. Each item takes `vaccine`, `csv_data`, optional `initial_potency` and optional `label`; `n_mc_samples`, `logger_accuracy_c` and `tz` apply to the whole batch. Batch items have no `seed` field: each item's seed is derived from its inputs.
+
+The CSV parser accepts a `timestamp` column (ISO 8601 or Unix seconds; `ts`, `time` and `datetime` also work) and a temperature column (`temperature_celsius` or any name containing `temp`), with comma, semicolon, tab or pipe delimiters and dot or comma decimals.
 
 ```bash
 curl -X POST http://localhost:8000/batch-analyse \
@@ -376,7 +390,24 @@ Response:
 
 ## `POST /export/dhis2`
 
-Runs an analysis (same body as `POST /analyse`) plus `org_unit` (DHIS2 facility UID) and optional `period` (`YYYYMMDD`, default today UTC). Returns a DHIS2 `dataValues` payload with the data elements `CG_DECISION`, `CG_POTENCY_MEAN`, `CG_CI90_LOWER`, `CG_CI90_UPPER`, `CG_VACCINE_TYPE` and `CG_AUDIT_HASH`, ready to POST to DHIS2's `/api/dataValueSets`. The same conversion is available in Python as `core.export.to_dhis2_payload(result, org_unit, period)`. You must create matching data elements in your DHIS2 instance.
+Runs an analysis (same body as `POST /analyse`, including `seed`) plus `org_unit` (DHIS2 organisation unit UID) and optional `period` (`YYYYMMDD`, default today in UTC). Returns a DHIS2 `dataValues` payload with the data elements `CG_DECISION`, `CG_POTENCY_MEAN`, `CG_CI90_LOWER`, `CG_CI90_UPPER`, `CG_VACCINE_TYPE` and `CG_AUDIT_HASH`, ready to POST to DHIS2's `/api/dataValueSets`. The same conversion is available in Python as `core.export.to_dhis2_payload(result, org_unit, period)`. You must create matching data elements in your DHIS2 instance.
+
+```bash
+curl -X POST http://localhost:8000/export/dhis2 \
+  -H "Content-Type: application/json" \
+  -d '{"vaccine": "DPT", "timestamps": [1694592000, 1694595600], "temperatures_c": [5.0, 5.2], "org_unit": "abc123", "period": "20261221"}'
+```
+
+```json
+{
+  "dataValues": [
+    {"dataElement": "CG_DECISION", "value": "USE", "period": "20261221", "orgUnit": "abc123"},
+    {"dataElement": "CG_POTENCY_MEAN", "value": "100.0", "period": "20261221", "orgUnit": "abc123"}
+  ]
+}
+```
+
+The response above is abbreviated; it has one entry for each of the six data elements.
 
 ---
 
@@ -394,7 +425,9 @@ run_analysis(
     initial_potency: float = 1.0,
     n_mc_samples: int = 5000,
     logger_accuracy_C: float = 0.5,
-) -> dict
+    rng: np.random.Generator | None = None,
+    seed: int | None = None,
+) -> AnalysisResult   # a TypedDict
 ```
 
 Run the full ColdGuard pipeline: Arrhenius integration → Monte Carlo uncertainty propagation → decision.
@@ -406,20 +439,26 @@ Run the full ColdGuard pipeline: Arrhenius integration → Monte Carlo uncertain
 - `initial_potency` — fraction of initial potency at manufacturing date (default 1.0 = 100%)
 - `n_mc_samples` — number of Monte Carlo samples (default 5000, use 1000 for mobile)
 - `logger_accuracy_C` — logger measurement uncertainty in °C (default 0.5)
+- `rng` — a `numpy.random.Generator` to use for sampling (takes precedence over `seed`)
+- `seed` — integer seed; the same seed gives identical output. If neither `rng` nor `seed` is given, a seed is derived from the inputs.
+
+Raises `ValueError` for an unknown vaccine, mismatched lengths, fewer than 2 readings, non-finite values, or timestamps that are not strictly increasing.
 
 **Returns dict with keys:**
 - `vaccine_type` — str
 - `vaccine_name` — str (full name)
 - `data_quality_warnings` — list[str]
-- `freeze_events` — list[dict] with `start_ts`, `end_ts`, `min_temp_C`
-- `logging_gaps` — list[dict] with `gap_start`, `gap_end`, `gap_hours`
-- `point_estimate_potency` — float, potency using nominal Ea/A (no uncertainty)
+- `freeze_events` — list[dict] with `start_index`, `end_index`, `min_temp_C`, `duration_readings`
+- `logging_gaps` — list[dict] with `index_before`, `index_after`, `duration_hours` (gaps over 4 h)
+- `point_estimate_potency` — float, potency using nominal Ea/A (no uncertainty), including freeze damage
+- `freeze_damage_retention` — float, the fraction retained after freeze damage (1.0 if none or not freeze-sensitive)
 - `mkt_C` — float, WHO Mean Kinetic Temperature in °C
 - `mkt_potency_estimate` — float, potency estimated via MKT baseline
 - `segment_attribution` — list[dict] (see below)
 - `posterior_summary` — dict (see below)
 - `decision_output` — `DecisionOutput` dataclass
 - `potency_samples` — np.ndarray of n_mc_samples potency values
+- `seed` — int, the seed used (`None` if you passed `rng`)
 
 ### `core.decision.make_decision`
 
@@ -484,7 +523,7 @@ class Decision(Enum):
 
 ## Posterior summary dict
 
-Keys returned by `compute_posterior_summary(samples)`:
+Keys returned by `compute_posterior_summary(samples, threshold=None)`:
 
 | Key | Description |
 |-----|-------------|
@@ -494,8 +533,9 @@ Keys returned by `compute_posterior_summary(samples)`:
 | `ci_90_upper` | 95th percentile |
 | `ci_95_lower` | 2.5th percentile |
 | `ci_95_upper` | 97.5th percentile |
-| `prob_above_80pct` | P(potency > 80%) |
-| `prob_above_67pct` | P(potency > 67%) |
+| `prob_above_80pct` | P(potency ≥ 80%) |
+| `prob_above_67pct` | P(potency ≥ 67%) |
+| `prob_above_threshold` | P(potency ≥ `threshold`); only present when `threshold` is given. `run_analysis` passes the vaccine's own minimum, and the decision uses this value. |
 | `std` | Standard deviation |
 
 ---
@@ -521,23 +561,22 @@ Each element of `segment_attribution` is a dict:
 
 ### `parse_csv_log(filepath, tz="Asia/Kolkata") -> (timestamps, temperatures_C)`
 
-Parse a CSV with columns `timestamp` (ISO-8601 or Unix) and `temperature_celsius`. Naive timestamps (without an explicit UTC offset) are interpreted in `tz` (default `"Asia/Kolkata"`).
+Parse a CSV (a path or an open file object) with a `timestamp` column (ISO 8601 or Unix seconds; `ts`, `time` and `datetime` also work) and a temperature column (`temperature_celsius`, or any name containing `temp`). Naive timestamps (without an explicit UTC offset) are interpreted in `tz` (default `"Asia/Kolkata"`). Comma, semicolon, tab and pipe delimiters, decimal commas, a UTF-8 BOM and cp1252 files are handled. Raises `ValueError` with the columns found or the offending row.
 
-### `parse_json_log(data_dict) -> (timestamps, temperatures_C)`
+### `parse_json_log(data_dict, tz="Asia/Kolkata") -> (timestamps, temperatures_C)`
 
-Parse the JSON input schema:
+Parse a dict (for example loaded from JSON) with parallel lists:
 ```json
 {
-  "vaccine_type": "DPT",
-  "temperature_log": [
-    {"timestamp": "2024-09-01T08:00:00", "temperature_celsius": 4.2}
-  ]
+  "timestamps": ["2024-09-01T08:00:00", "2024-09-01T09:00:00"],
+  "temperatures_C": [4.2, 4.1]
 }
 ```
+`timestamps` may be ISO 8601 strings or Unix seconds. As with `parse_csv_log`, naive ISO strings (without an offset) are interpreted in `tz` (default `"Asia/Kolkata"`); strings with an offset and Unix seconds are used as given.
 
 ### `validate_temperature_log(timestamps, temperatures) -> list[str]`
 
-Returns a list of warning strings for: out-of-range temperatures, non-monotonic timestamps, large gaps.
+Returns a list of warning strings for: fewer than 2 readings, timestamps that are not strictly increasing, temperatures outside −30 to 60 °C, and gaps over 4 hours.
 
 ---
 
@@ -549,14 +588,14 @@ Compute rate constant at temperature T_kelvin [K].
 ### `integrate_degradation(timestamps, temperatures_C, Ea, A) -> float`
 Compute cumulative degradation integral using trapezoidal rule. Returns D such that `P = exp(-D)`.
 
-### `compute_mkt(temperatures_C, Ea=83000) -> float`
-Compute WHO Mean Kinetic Temperature in °C.
+### `compute_mkt(temperatures_C, Ea=83000, timestamps=None) -> float`
+Compute WHO Mean Kinetic Temperature in °C. Pass `timestamps` to weight each reading by time, which matters for irregular logging intervals; `run_analysis` does.
 
 ### `derive_A_from_shelf_life(shelf_life_hours, T_ref_C, min_potency, Ea) -> float`
 Derive pre-exponential A from labeled shelf-life specification.
 
-### `monte_carlo_potency_distribution(timestamps, temperatures_C, vaccine_params, n_samples, ...) -> np.ndarray`
-Run Monte Carlo uncertainty propagation. Returns array of potency samples.
+### `monte_carlo_potency_distribution(timestamps, temperatures_C, vaccine_params, n_samples=5000, initial_potency=1.0, logger_accuracy_C=0.5, rng=None) -> np.ndarray`
+Run Monte Carlo uncertainty propagation. Returns an array of potency samples.
 
 ---
 

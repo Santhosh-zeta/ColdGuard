@@ -1,0 +1,62 @@
+name: Translation
+description: Request a new language, or report a wrong or unclear translation in the mobile app.
+title: "[i18n]: "
+labels: ["i18n"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Translations live in `mobile_app/src/i18n/`. `en.js` is the source of truth and every language file must have exactly the same keys. See [Add a language](https://github.com/Santhosh-zeta/ColdGuard/blob/main/CONTRIBUTING.md#add-a-language) in CONTRIBUTING.md.
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type of request
+      options:
+        - New language
+        - Correction to an existing translation
+        - Wording is medically or operationally unclear
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: Name in English and in its own script, and the ISO 639-1 code.
+      placeholder: e.g. Marathi (मराठी), mr
+    validations:
+      required: true
+  - type: input
+    id: region
+    attributes:
+      label: Where is it used in the field?
+      placeholder: e.g. Maharashtra, Goa
+  - type: textarea
+    id: strings
+    attributes:
+      label: Strings affected
+      description: For a correction, list each key in `en.js`, the current text and your suggestion. For a new language, confirm you can translate every key in `en.js`.
+      value: |
+        | Key (in en.js) | Current text | Suggested text |
+        |----------------|--------------|----------------|
+        |                |              |                |
+    validations:
+      required: true
+  - type: textarea
+    id: accuracy
+    attributes:
+      label: Medical and operational accuracy
+      description: Decision words (USE / INVESTIGATE / DISCARD) and vaccine names must be accurate. Which reference terms did you use (state immunisation glossary, WHO or MoHFW material)? Is a health worker or translator reviewing?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots of the text in the app help a lot.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I am a fluent reader of this language, or I have named someone who is.
+          required: true

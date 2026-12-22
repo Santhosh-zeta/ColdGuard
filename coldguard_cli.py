@@ -59,6 +59,16 @@ def format_banner(decision: Decision, *, use_color: bool = True) -> str:
     return BANNER[decision] if use_color else BANNER_TEXT[decision]
 
 
+def write_output(path: str, text: str) -> None:
+    """Write *text* to *path*, exiting with a clear error if it cannot be written."""
+    try:
+        Path(path).write_text(text, encoding="utf-8")
+    except OSError as exc:
+        print(f"Error: cannot write output file {path}: {exc.strerror or exc}", file=sys.stderr)
+        sys.exit(1)
+    print(f"JSON report written to {path}")
+
+
 def validate_log(timestamps: Any, temperatures: Any) -> Dict[str, Any]:
     import numpy as np
 
@@ -211,8 +221,7 @@ def main():
             }
             json_text = json.dumps(err_report, indent=2)
             if args.output:
-                Path(args.output).write_text(json_text, encoding="utf-8")
-                print(f"JSON report written to {args.output}")
+                write_output(args.output, json_text)
             else:
                 print(json_text)
         print(f"Error parsing CSV: {exc}", file=sys.stderr)
@@ -223,8 +232,7 @@ def main():
         if args.json or args.output:
             json_text = json.dumps(report, indent=2)
             if args.output:
-                Path(args.output).write_text(json_text, encoding="utf-8")
-                print(f"JSON report written to {args.output}")
+                write_output(args.output, json_text)
             else:
                 print(json_text)
             sys.exit(0 if report["usable"] else 1)
@@ -319,8 +327,7 @@ def main():
         json_text = json.dumps(out_dict, default=_serialize, indent=2)
 
         if args.output:
-            Path(args.output).write_text(json_text)
-            print(f"JSON report written to {args.output}")
+            write_output(args.output, json_text)
         else:
             print(json_text)
         return

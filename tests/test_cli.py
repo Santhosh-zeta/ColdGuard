@@ -203,3 +203,28 @@ def test_tz_flag_documented_in_help_and_controls_naive_timestamps(tmp_path):
     r_ny_flag = run_cli("-i", str(csv_path), "--validate-only", "--json", "--tz", "America/New_York")
     assert r_ny_flag.returncode == 0, r_ny_flag.stderr
     assert json.loads(r_ny_flag.stdout)["time_span_hours"] == pytest.approx(3.0)
+
+
+def test_unwritable_output_path_is_a_clean_error(tmp_path):
+    out = tmp_path / "missing-dir" / "report.json"
+    r = run_cli("-i", "data/raw/normal_cold_storage.csv", "-v", "DPT", "--samples", "200",
+                "--output", str(out))
+    assert r.returncode == 1
+    assert "Traceback" not in r.stderr
+    assert "cannot write output file" in r.stderr
+
+
+def test_validate_only_unwritable_output_path_is_a_clean_error(tmp_path):
+    out = tmp_path / "missing-dir" / "report.json"
+    r = run_cli("validate", "-i", "data/raw/normal_cold_storage.csv", "--output", str(out))
+    assert r.returncode == 1
+    assert "Traceback" not in r.stderr
+    assert "cannot write output file" in r.stderr
+
+
+@pytest.mark.parametrize("samples", ["0", "1", "-5"])
+def test_too_few_samples_is_a_clean_error(samples):
+    r = run_cli("-i", "data/raw/normal_cold_storage.csv", "-v", "DPT", "--samples", samples)
+    assert r.returncode == 1
+    assert "Traceback" not in r.stderr
+    assert "n_mc_samples" in r.stderr

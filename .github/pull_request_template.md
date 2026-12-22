@@ -1,53 +1,38 @@
-## What does this PR do?
+<!-- Thanks for contributing! Keep this short. Delete lines that do not apply. -->
 
-<!-- One-paragraph summary of the change. Be specific about what component is affected. -->
+Closes #
 
-## Type of Change
+## What and why
 
-- [ ] 🐛 Bug fix
-- [ ] ✨ New feature
-- [ ] 🧬 Scientific update (kinetic parameters, decision logic, validation data)
-- [ ] 📱 Mobile app change
-- [ ] 🌐 Web app change
-- [ ] 📖 Documentation
-- [ ] 🧪 Test addition / improvement
-- [ ] 🔧 Build / CI / tooling
+<!-- One or two sentences: what changes, for whom, and why. -->
 
-## Scientific Justification (if applicable)
+## How I tested it
 
-<!-- For any change to core/, vaccine_params.py, or decision thresholds:
-     cite the primary source (DOI, WHO document number, or manufacturer insert).
-     Explain WHY the current value was wrong or could be improved. -->
+<!-- Commands you ran and what you saw. For CLI or API changes, paste the relevant output. -->
 
-**Source:** 
+## Screenshots
 
-## Testing
-
-- [ ] All existing tests pass (`PYTHONPATH=. python -m pytest tests/ -v`)
-- [ ] New tests added for new functionality
-- [ ] Regression test added for bug fix
-- [ ] Tested CLI: `PYTHONPATH=. python coldguard_cli.py --input data/raw/demo_dpt_power_outage.csv --vaccine DPT`
-- [ ] Mobile JS engine updated if Python core changed (`mobile_app/src/engine/arrhenius.js`)
-- [ ] Documentation updated if public API changed
-
-## Screenshots / Output (if applicable)
-
-<!-- For web or mobile changes, attach a screenshot.
-     For CLI or API changes, paste the relevant output. -->
-
-```
-# Paste output here
-```
+<!-- Required for web or mobile UI changes (before and after). No real facility or patient data. -->
 
 ## Checklist
 
-- [ ] My commit messages follow the conventional commits style (see CONTRIBUTING.md)
-- [ ] My name (not Claude's) is the author on all commits
-- [ ] No hardcoded paths, secrets, or personal data
-- [ ] No breaking changes to the public API in `core/` (or if there are, they are documented)
+- [ ] I was assigned the linked issue, and this PR covers only that issue
+- [ ] Tests added or updated, and `PYTHONPATH=. python -m pytest tests/ -q` passes
+- [ ] `ruff check core/ api/ tests/ simulation/ validation/ scripts/ coldguard_cli.py --select E,W,F --ignore E501` passes
+- [ ] `python3 scripts/check_no_hidden_code.py` passes
+- [ ] One line added under `## [Unreleased]` in `CHANGELOG.md` (or this is an internal-only change)
+- [ ] Docs updated if behaviour, the CLI, the API or a public function changed
 
-## Security checklist
+If it applies:
 
-- [ ] No new install-time scripts (`preinstall`/`postinstall`/`start` running a local file) and no changes to `babel.config.js`/`metro.config.js` unless explained
-- [ ] No secrets, tokens or personal data in the diff
-- [ ] `python scripts/check_no_hidden_code.py` passes
+- [ ] **Mobile:** `npx jest` passes in `mobile_app/`; the JS engine matches `core/` if the maths changed
+- [ ] **i18n:** every language file has exactly the same keys as `en.js`
+- [ ] **UI:** screenshots attached above
+- [ ] **Science:** primary source cited below (WHO document number, DOI or package insert) for any parameter, threshold, model or validation-data change
+- [ ] **Privacy:** no CSV contents, temperatures, facility or patient identifiers in logs, metric labels, job metadata or fixtures
+- [ ] **Security:** no new install scripts, no change to `mobile_app/package.json` scripts or `babel.config.js`, no secrets
+- [ ] **AI assistance:** disclosed below (tool and what it helped with), per the [AI usage policy](https://github.com/Santhosh-zeta/ColdGuard/blob/main/CONTRIBUTING.md#ai-usage-policy)
+
+## Scientific source / AI disclosure
+
+<!-- Only if a box above needs it. -->

@@ -1,49 +1,62 @@
 name: Logger format sample
-description: Share an anonymised temperature logger export to help build an importer.
+description: Share an anonymised temperature-logger export so we can build an importer for it.
 title: "[Logger format]: "
+labels: ["integration", "data"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Importers are tracked in [#69](https://github.com/Santhosh-zeta/ColdGuard/issues/69). A small real export is the most useful thing you can give us.
+
+        **Before you share anything**, remove patient and facility identifiers: names, addresses, facility codes, device serial numbers, user names and identifying file metadata. Twenty or thirty rows are enough.
   - type: input
     id: logger
     attributes:
       label: Logger vendor and model
-      placeholder: e.g. LogTag TRIX-8
+      placeholder: e.g. LogTag TRIX-8, Berlinger Fridge-tag 2
     validations:
       required: true
   - type: input
     id: software
     attributes:
       label: Export software and version
-      placeholder: Include the version if known
+      placeholder: e.g. LogTag Analyzer 3.1; include the version if known
     validations:
       required: true
   - type: input
     id: format
     attributes:
       label: File format
-      placeholder: e.g. CSV with semicolon separators
+      placeholder: e.g. CSV with semicolon separators, XLSX, PDF report
     validations:
       required: true
   - type: textarea
     id: headers
     attributes:
       label: Export headers
-      description: Paste the anonymised column names and any non-identifying header lines.
+      description: Paste the anonymised column names and any non-identifying header lines above the data.
+      render: text
     validations:
       required: true
   - type: input
     id: time-and-units
     attributes:
-      label: Time zone and temperature units
-      placeholder: e.g. UTC+05:30 and degrees Celsius
+      label: Time zone, date format and temperature units
+      placeholder: e.g. UTC+05:30, DD/MM/YYYY HH:mm, degrees Celsius
     validations:
       required: true
   - type: textarea
     id: sample
     attributes:
       label: Anonymised sample export
-      description: >
-        Attach a small sample or paste an anonymised excerpt in a code block.
-        Remove any patient or facility identifiers, including names, addresses,
-        device identifiers and identifying file metadata, before sharing.
+      description: Attach a small file or paste an excerpt. Pasted text is shown as-is.
+      render: text
     validations:
       required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed patient and facility identifiers, device serial numbers and identifying metadata from everything I shared.
+          required: true

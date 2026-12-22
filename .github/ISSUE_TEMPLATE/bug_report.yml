@@ -1,0 +1,101 @@
+name: Bug report
+description: Something crashes, gives a wrong result or behaves differently from the docs.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security problems must **not** go here: follow [SECURITY.md](https://github.com/Santhosh-zeta/ColdGuard/blob/main/SECURITY.md) instead.
+
+        Please remove any patient or facility information (names, IDs, locations, logger serial numbers) from logs and output before pasting them.
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Where did it happen?
+      options:
+        - CLI (coldguard / coldguard_cli.py)
+        - Web app (Streamlit)
+        - REST API
+        - Mobile app
+        - Python API (core/)
+        - Docker
+        - Docs
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem is it?
+      options:
+        - Crash or error message
+        - Wrong potency, interval or decision (scientific)
+        - Wrong or confusing text or translation
+        - Install or setup problem
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Paste the full output or error message.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: For a scientific bug, give the potency or decision you expected and the source (WHO document, DOI or package insert) it comes from.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The exact command, request or clicks. A command that runs on one of the files in `data/raw/` is ideal.
+      placeholder: |
+        coldguard --input data/raw/demo_dpt_power_outage.csv --vaccine DPT --seed 42
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Temperature log (anonymised)
+      description: If the bug depends on the input, paste a few rows or attach the CSV. Keep only the timestamp and temperature columns.
+      placeholder: |
+        timestamp,temperature_celsius
+        2024-09-01 08:00:00,4.2
+        2024-09-01 09:00:00,4.1
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: ColdGuard version or commit
+      description: Output of `coldguard --version` or `git log --oneline -1`.
+      placeholder: coldguard 0.2.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: e.g. Ubuntu 24.04, Python 3.12; or Android 14, Expo Go
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues and this is not a duplicate.
+          required: true
+        - label: I removed patient and facility information from everything I pasted.
+          required: true
