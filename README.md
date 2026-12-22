@@ -166,12 +166,6 @@ print(dec.decision.value, round(dec.estimated_potency_pct, 1), dec.ci_90)
 print(dec.natural_language_explanation)
 ```
 
-## Screenshots
-
-| Input | Result |
-|-------|--------|
-| <img src="docs/images/web-home.png" alt="Web app input screen: vaccine picker and CSV upload" width="400"/> | <img src="docs/images/web-results.png" alt="Web app result screen: decision banner, potency, credible interval and temperature chart" width="400"/> |
-
 ## Features
 
 - **Engine**: first-order Arrhenius integration, WHO Mean Kinetic Temperature, per-segment attribution of potency loss, a freeze-damage term for freeze-sensitive vaccines, vectorised Monte Carlo.
