@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColdGuard · vaccine potency from a temperature log</title>
+<meta name="description" content="Upload a cold-chain temperature log and get USE / INVESTIGATE / DISCARD with an honest uncertainty estimate. Open source research prototype.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap row">
+    <a class="brand" href="/"><span class="logo" aria-hidden="true">❄</span> ColdGuard</a>
+    <nav>
+      <a href="https://github.com/Santhosh-zeta/ColdGuard" rel="noopener">GitHub</a>
+      <a href="/api/docs">API</a>
+      <button id="authBtn" class="link" type="button" hidden>Sign in</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Is this vaccine still potent?</h1>
+    <p>Upload a fridge or carrier temperature log. ColdGuard models heat damage with Arrhenius kinetics and Monte Carlo sampling, and tells you <strong>USE</strong>, <strong>INVESTIGATE</strong> or <strong>DISCARD</strong>, with how sure it is.</p>
+    <p class="notice" role="note"><strong>Research prototype.</strong> Not a certified medical device. Follow your programme's SOPs and your cold-chain officer's judgement.</p>
+  </section>
+
+  <form id="form" class="card" novalidate>
+    <div class="step">
+      <h2><span class="num">1</span> Temperature log</h2>
+      <label class="drop" id="drop">
+        <input id="file" type="file" accept=".csv,text/csv">
+        <span id="dropText">Drop a CSV here or <u>choose a file</u></span>
+        <small>Columns: <code>timestamp</code>, <code>temperature_celsius</code>. Nothing is stored on our server.</small>
+      </label>
+      <div class="or">or try a sample log</div>
+      <select id="sample" aria-label="Sample log">
+        <option value="">Choose a sample…</option>
+      </select>
+    </div>
+
+    <div class="step">
+      <h2><span class="num">2</span> Vaccine</h2>
+      <div class="grid2">
+        <label>Vaccine
+          <select id="vaccine" required></select>
+        </label>
+        <label>Logger time zone
+          <select id="tz">
+            <option>Asia/Kolkata</option><option>UTC</option><option>Asia/Dhaka</option>
+            <option>Asia/Kathmandu</option><option>Africa/Nairobi</option><option>Europe/London</option>
+          </select>
+        </label>
+      </div>
+      <p id="vaccineInfo" class="muted"></p>
+    </div>
+
+    <p id="error" class="error" role="alert" hidden></p>
+    <button id="go" class="primary" type="submit">Analyse</button>
+  </form>
+
+  <section id="result" class="card" hidden aria-live="polite"></section>
+
+  <section id="history" class="card" hidden>
+    <h2>Your history</h2>
+    <p class="muted">Only the summary (vaccine, decision, numbers) is saved to your account, never the log itself.</p>
+    <ul id="historyList" class="history"></ul>
+  </section>
+
+  <dialog id="signin">
+    <form method="dialog" id="signinForm">
+      <h2>Sign in to keep a history</h2>
+      <p class="muted">We email you a one-time sign-in link. No password.</p>
+      <label>Email <input id="email" type="email" required autocomplete="email"></label>
+      <p id="signinMsg" class="muted" role="status"></p>
+      <div class="row end">
+        <button value="cancel" type="button" id="signinCancel" class="ghost">Cancel</button>
+        <button id="signinSend" class="primary" type="submit">Send link</button>
+      </div>
+    </form>
+  </dialog>
+</main>
+
+<footer class="wrap foot">
+  <p>ColdGuard <span id="ver"></span> · MIT licence · <a href="https://github.com/Santhosh-zeta/ColdGuard/blob/main/docs/SCIENCE.md">How the model works</a></p>
+</footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -98,3 +98,17 @@ ignore = ["E501"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+
+# Hosted web app on Vercel (see vercel_app.py and docs/DEPLOY.md). Vercel
+# installs the project's core dependencies plus the "vercel" group below.
+[dependency-groups]
+vercel = [
+    "fastapi>=0.110.0",
+    "pydantic>=2.0.0",
+]
+
+[tool.uv]
+default-groups = ["vercel"]
+
+[tool.vercel]
+entrypoint = "vercel_app:app"
