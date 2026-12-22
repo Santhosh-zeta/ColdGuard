@@ -14,7 +14,8 @@ A FastAPI service that wraps the Python engine. It accepts a temperature log and
 - Base URL (local): `http://localhost:8000`
 - Interactive docs (Swagger UI): `http://localhost:8000/docs`
 - OpenAPI schema: `http://localhost:8000/openapi.json`
-- Authentication: none. The service is intended for self-hosting on a trusted network. Put it behind a reverse proxy with authentication before exposing it publicly.
+- Authentication: none in the current base branch. Optional bearer authentication is tracked separately in PR #196; use a trusted authenticating reverse proxy before exposing this revision publicly.
+- Rate limiting: enabled by default (120 requests per 60 seconds per client IP, except `GET /health`), configurable via environment variables.
 - Content type: `application/json` for all request bodies and responses.
 
 ## Running the server
@@ -47,6 +48,47 @@ Quick check that the server is up:
 curl http://localhost:8000/health
 # {"status":"ok","version":"0.2.1"}
 ```
+
+## Self-hosted rate limiting
+
+The API has a dependency-free, in-process sliding-window limiter. Except for
+`GET /health`, each request counts toward a per-client IP quota. When the
+quota is exhausted, it responds with HTTP 429, a JSON `detail` string (the
+same error response envelope as `POST /jobs`), and a `Retry-After` header.
+
+Environment variables:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `COLDGUARD_RATE_LIMIT_REQUESTS` | `120` | Allowed requests per client within the window |
+| `COLDGUARD_RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding-window length in seconds |
+| `COLDGUARD_RATE_LIMIT_MAX_CLIENTS` | `4096` | Maximum active client buckets in memory |
+| `COLDGUARD_TRUST_PROXY` | unset / false | Trust the first IP in `X-Forwarded-For` |
+
+All numeric settings must be **positive integers**. Example:
+
+```bash
+export COLDGUARD_RATE_LIMIT_REQUESTS=30
+export COLDGUARD_RATE_LIMIT_WINDOW_SECONDS=60
+export COLDGUARD_RATE_LIMIT_MAX_CLIENTS=4096
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+**Proxy security:** Leave `COLDGUARD_TRUST_PROXY` unset unless all traffic
+arrives via a trusted reverse proxy that **overwrites** any incoming
+`X-Forwarded-For` from clients. Otherwise attackers could rotate forged
+IP addresses to evade throttling. When disabled, forwarded headers are ignored
+and the direct peer address defines the quota.
+
+The limiter stores only IPs and monotonic timestamps, never request payloads or
+API credentials. Reaching the bucket memory cap denies new identities rather
+than evicting active clients. Counters are process-local and reset on restart;
+multiple Uvicorn workers or hosts do **not** share their counters. For strict
+distributed limits use an external gateway or shared rate limiter. Rate limits
+do not replace the total request-body and computational-work caps being
+implemented separately in #76.
+
+---
 
 ## Endpoints
 
