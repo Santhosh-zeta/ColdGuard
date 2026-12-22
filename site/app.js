@@ -136,7 +136,7 @@ function renderResult(r) {
     <div class="next"><h4>What to do next</h4><ul>${NEXT[d.decision].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <p class="muted">This is decision support, not a replacement for your programme's SOPs.</p></div>
     ${segTable(r.segment_attribution)}
-    <p class="muted">Audit hash <code>${esc(d.audit_hash.slice(0, 16))}…</code> · seed ${esc(r.seed)}</p>
+    <p class="muted">Audit hash <code>${esc(d.audit_hash.slice(0, 16))}…</code> · seed ${esc(r.seed_str ?? r.seed)}</p>
     <div class="actions">
       <button class="ghost" type="button" id="dl">Download result (JSON)</button>
       ${sb ? `<button class="ghost" type="button" id="save">${user ? "Save to my history" : "Sign in to save"}</button>` : ""}
@@ -228,7 +228,7 @@ async function saveResult() {
     potency_pct: +d.estimated_potency_pct.toFixed(2), ci90_low_pct: +d.ci_90[0].toFixed(2), ci90_high_pct: +d.ci_90[1].toFixed(2),
     prob_above_threshold: +d.confidence.toFixed(4), mkt_c: +r.mkt_C.toFixed(2), n_readings: r.n_readings,
     log_start: new Date(r.log_start * 1000).toISOString(), log_end: new Date(r.log_end * 1000).toISOString(),
-    seed: r.seed, audit_hash: d.audit_hash, engine_version: r.engine_version,
+    seed: r.seed_str, audit_hash: d.audit_hash, engine_version: r.engine_version,
   };
   const { error } = await sb.from("analyses").insert(row);
   $("save").textContent = error ? "Could not save" : "Saved";

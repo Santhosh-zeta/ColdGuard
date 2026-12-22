@@ -122,6 +122,8 @@ def analyse(req: WebAnalysisRequest) -> dict:
     out["log_end"] = float(ts[-1])
     out["min_potency_pct"] = round(100 * float(VACCINE_DB[req.vaccine].min_potency_threshold))
     out["engine_version"] = __version__
+    # JavaScript numbers lose precision above 2**53; send the seed as text too.
+    out["seed_str"] = None if out.get("seed") is None else str(out["seed"])
     return out
 
 

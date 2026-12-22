@@ -104,3 +104,4 @@ table.seg th,table.seg td{text-align:left;padding:6px 8px;border-bottom:1px soli
  .bar{background:#1e293b}
  .primary{color:#0b1220}
 }
+#result,#history{scroll-margin-top:72px}
