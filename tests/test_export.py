@@ -77,7 +77,7 @@ def test_fhir_observation_without_optional_fields(result):
 
 
 def test_fhir_reference_is_preserved_unchanged(result):
-    reference = "  Immunization/123  "
+    reference = "Immunization/abc-123.X"
 
     observation = to_fhir_observation(
         result,
@@ -87,9 +87,23 @@ def test_fhir_reference_is_preserved_unchanged(result):
     assert observation["focus"][0]["reference"] == reference
 
 
-@pytest.mark.parametrize("reference", ["", "   "])
-def test_fhir_rejects_blank_reference(result, reference):
-    with pytest.raises(ValueError, match="cannot be blank"):
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "",
+        "   ",
+        "Patient/123",
+        "Immunization/",
+        "Immunization/" + "a" * 65,
+        "Immunization/abc def",
+        "Immunization/abc/123",
+        "Immunization/abc_123",
+        " Immunization/123",
+        "Immunization/123 ",
+    ],
+)
+def test_fhir_rejects_invalid_reference(result, reference):
+    with pytest.raises(ValueError, match="immunization_reference"):
         to_fhir_observation(
             result,
             immunization_reference=reference,

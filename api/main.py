@@ -342,9 +342,10 @@ class FHIRExportRequest(AnalysisRequest):
 
     immunization_reference: Optional[str] = Field(
         None,
-        description="Optional FHIR reference copied unchanged into Observation.focus",
+        max_length=200,
+        pattern=r"^Immunization/[A-Za-z0-9\-.]{1,64}$",
+        description="Optional FHIR Immunization reference copied unchanged into Observation.focus",
     )
-
 
 @app.post("/export/fhir", tags=["integrations"])
 def export_fhir(request: FHIRExportRequest):

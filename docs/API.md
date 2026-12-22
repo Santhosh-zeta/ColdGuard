@@ -59,6 +59,7 @@ curl http://localhost:8000/health
 | `POST` | `/analyse` | Analyse a temperature log and return potency and a decision |
 | `POST` | `/batch-analyse` | Analyse up to 100 CSV logs in one request; see [`POST /batch-analyse`](#post-batch-analyse) |
 | `POST` | `/export/dhis2` | Analyse a log and return a DHIS2 `dataValues` payload; see [`POST /export/dhis2`](#post-exportdhis2) |
+| `POST` | `/export/fhir` | Export an analysis result as a FHIR R4 Observation resource |
 | `POST` | `/jobs` | Submit up to 5,000 CSV logs for asynchronous analysis; see [Async batch jobs](#async-batch-jobs-rest-api) |
 | `GET` | `/jobs/{job_id}` | Poll an async job's progress and results |
 | `DELETE` | `/jobs/{job_id}` | Cancel an async job |
@@ -107,7 +108,7 @@ curl http://localhost:8000/vaccines
 ```json
 {
   "vaccines": [
-    {"key": "BCG", "name": "Bacillus Calmette-Guérin", "freeze_sensitive": false},
+    {"key": "BCG", "name": "Bacillus Calmette-GuÃ©rin", "freeze_sensitive": false},
     {"key": "DPT", "name": "DPT (Diphtheria-Pertussis-Tetanus)", "freeze_sensitive": true},
     {"key": "HepB", "name": "Hepatitis B", "freeze_sensitive": true}
   ],
@@ -193,10 +194,10 @@ Estimates vaccine potency from a temperature log.
 |-------|------|----------|---------|-------------|-------------|
 | `vaccine` | string | yes | | Must be a key from `GET /vaccines` | Vaccine code, e.g. `"DPT"` |
 | `timestamps` | array of number | yes | | 2 to 100,000 values, strictly increasing; same length as `temperatures_c` | Unix time in seconds for each reading |
-| `temperatures_c` | array of number | yes | | 2 to 100,000 values; each between -30 and 60 | Temperature in °C for each reading |
+| `temperatures_c` | array of number | yes | | 2 to 100,000 values; each between -30 and 60 | Temperature in Â°C for each reading |
 | `n_mc_samples` | integer | no | `1000` | 100 to 100000 | Number of Monte Carlo samples for uncertainty propagation |
 | `initial_potency` | number | no | `1.0` | 0 to 1 | Potency fraction at manufacture (1.0 = 100%) |
-| `logger_accuracy_c` | number | no | `0.5` | 0.1 to 2.0 | Temperature sensor uncertainty in °C |
+| `logger_accuracy_c` | number | no | `0.5` | 0.1 to 2.0 | Temperature sensor uncertainty in Â°C |
 | `seed` | integer | no | derived from the inputs | 0 or more | Random seed for the Monte Carlo step. Without it, a seed is derived from the request, so the same request always gives the same result. |
 
 Notes:
@@ -217,10 +218,10 @@ Notes:
 | `decision_output.explanation` | string | Plain-language recommendation |
 | `decision_output.audit_hash` | string | SHA-256 hash of the posterior summary, for audit trails |
 | `potency_mean_pct` | number | Posterior mean potency (Monte Carlo) in percent. |
-| `mkt_C` | number | WHO Mean Kinetic Temperature for the log, in °C |
+| `mkt_C` | number | WHO Mean Kinetic Temperature for the log, in Â°C |
 | `point_estimate_potency` | number | Point-estimate potency as a fraction from 0 to 1 |
 | `seed` | integer | The seed used for the Monte Carlo step (yours, or the derived one) |
-| `freeze_events` | array of object | Runs of readings below 0 °C (empty if none). Each object has `start_index`, `end_index` (reading indices), `min_temp_C` and `duration_readings`. |
+| `freeze_events` | array of object | Runs of readings below 0 Â°C (empty if none). Each object has `start_index`, `end_index` (reading indices), `min_temp_C` and `duration_readings`. |
 | `data_quality_warnings` | array of string | Warnings about the input log, such as gaps over 4 hours or out-of-range values |
 | `logging_gaps` | array of object | Gaps over 4 hours. Each object has `index_before`, `index_after` (reading indices) and `duration_hours`. A gap over 24 hours turns a USE into INVESTIGATE. |
 | `segment_attribution` | array of object | Per-interval breakdown of degradation (see below) |
@@ -230,7 +231,7 @@ Each element of `segment_attribution`:
 | Field | Type | Description |
 |-------|------|-------------|
 | `start_ts`, `end_ts` | number | Interval start and end, Unix seconds |
-| `start_temp_C`, `end_temp_C`, `mean_temp_C` | number | Temperatures at the interval boundaries and their mean, °C |
+| `start_temp_C`, `end_temp_C`, `mean_temp_C` | number | Temperatures at the interval boundaries and their mean, Â°C |
 | `duration_hours` | number | Interval length in hours |
 | `degradation_contribution` | number | Absolute degradation for this interval |
 | `degradation_fraction` | number | Share of total degradation; all fractions sum to 1.0 |
@@ -245,7 +246,7 @@ Each element of `segment_attribution`:
 
 #### Example request
 
-This example has 12 hourly readings. Readings of 14.3 °C between hours 4 and 7 represent a short excursion.
+This example has 12 hourly readings. Readings of 14.3 Â°C between hours 4 and 7 represent a short excursion.
 
 ```bash
 curl -X POST http://localhost:8000/analyse \
@@ -269,7 +270,7 @@ curl -X POST http://localhost:8000/analyse \
     "estimated_potency_pct": 99.897,
     "ci_90": [99.639, 99.998],
     "confidence": 1.0,
-    "explanation": "ColdGuard estimates DPT (Diphtheria-Pertussis-Tetanus) potency at 99.9% (90% CI: 99.6–100.0%). ... The batch may be used if no other concerns apply (check VVM status).",
+    "explanation": "ColdGuard estimates DPT (Diphtheria-Pertussis-Tetanus) potency at 99.9% (90% CI: 99.6â€“100.0%). ... The batch may be used if no other concerns apply (check VVM status).",
     "audit_hash": "70f93749dd6b031868e0b0655905b844dab4411342de9e2a61b45f60cff390c2"
   },
   "potency_mean_pct": 99.897,
@@ -387,6 +388,59 @@ curl -X POST http://localhost:8000/export/dhis2 \
 
 The response above is abbreviated; it has one entry for each of the six data elements.
 
+## `POST /export/fhir`
+
+Runs a vaccine cold-chain analysis and returns the result as a FHIR R4 `Observation` resource.
+
+The request accepts the same analysis fields as `POST /analyse`, plus the optional `immunization_reference` field.
+
+**Additional request field:**
+
+| Field | Type | Required | Constraints | Description |
+|-------|------|----------|-------------|-------------|
+| `immunization_reference` | string | no | Must match `Immunization/{id}`. The ID must contain 1-64 letters, digits, hyphens, or periods. | Optional reference copied unchanged into `Observation.focus`. |
+
+**Example request:**
+
+```bash
+curl -X POST http://localhost:8000/export/fhir \
+  -H "Content-Type: application/json" \
+  -d '{
+    "vaccine": "DPT",
+    "timestamps": [1694592000, 1694595600, 1694599200],
+    "temperatures_c": [5.0, 6.0, 4.5],
+    "n_mc_samples": 1000,
+    "immunization_reference": "Immunization/123"
+  }'
+```
+
+**Example response (abbreviated):**
+
+```json
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "focus": [
+    {
+      "reference": "Immunization/123"
+    }
+  ]
+}
+```
+
+The `immunization_reference` field is optional. When supplied, it is validated and copied unchanged into `Observation.focus`.
+
+No Patient or facility resources or identifiers are created or included by this export.
+
+The same conversion is available in Python through `core.export.to_fhir_observation(result, immunization_reference=None, effective_timestamp=None)`.
+
+**Errors:**
+
+| Status | When |
+|--------|------|
+| `422 Unprocessable Entity` | A request field is missing, has the wrong type, or violates a validation constraint, including an invalid `immunization_reference`. |
+| `400 Bad Request` | The analysis or FHIR export fails. |
+
 ---
 
 # Python API (`core/`)
@@ -408,51 +462,41 @@ run_analysis(
 ) -> AnalysisResult   # a TypedDict
 ```
 
-Run the full ColdGuard pipeline: Arrhenius integration → Monte Carlo uncertainty propagation → decision.
+Run the full ColdGuard pipeline: Arrhenius integration â†’ Monte Carlo uncertainty propagation â†’ decision.
 
 **Parameters:**
-- `vaccine_type` — vaccine code string, one of: `"DPT"`, `"OPV"`, `"MMR"`, `"BCG"`, `"HepB"`, `"IPV"`, `"Rotavirus"`, `"PCV"`, `"YF"`, `"JE"`, `"Typhoid"`, `"MenA"`
-- `timestamps` — Unix timestamps in seconds (float64 ndarray), monotonically increasing
-- `temperatures_C` — temperature readings in Celsius (float64 ndarray), same length as `timestamps`
-- `initial_potency` — fraction of initial potency at manufacturing date (default 1.0 = 100%)
-- `n_mc_samples` — number of Monte Carlo samples (default 5000, use 1000 for mobile)
-- `logger_accuracy_C` — logger measurement uncertainty in °C (default 0.5)
-- `rng` — a `numpy.random.Generator` to use for sampling (takes precedence over `seed`)
-- `seed` — integer seed; the same seed gives identical output. If neither `rng` nor `seed` is given, a seed is derived from the inputs.
+- `vaccine_type` â€” vaccine code string, one of: `"DPT"`, `"OPV"`, `"MMR"`, `"BCG"`, `"HepB"`, `"IPV"`, `"Rotavirus"`, `"PCV"`, `"YF"`, `"JE"`, `"Typhoid"`, `"MenA"`
+- `timestamps` â€” Unix timestamps in seconds (float64 ndarray), monotonically increasing
+- `temperatures_C` â€” temperature readings in Celsius (float64 ndarray), same length as `timestamps`
+- `initial_potency` â€” fraction of initial potency at manufacturing date (default 1.0 = 100%)
+- `n_mc_samples` â€” number of Monte Carlo samples (default 5000, use 1000 for mobile)
+- `logger_accuracy_C` â€” logger measurement uncertainty in Â°C (default 0.5)
+- `rng` â€” a `numpy.random.Generator` to use for sampling (takes precedence over `seed`)
+- `seed` â€” integer seed; the same seed gives identical output. If neither `rng` nor `seed` is given, a seed is derived from the inputs.
 
 Raises `ValueError` for an unknown vaccine, mismatched lengths, fewer than 2 readings, non-finite values, or timestamps that are not strictly increasing.
 
 **Returns dict with keys:**
-- `vaccine_type` — str
-- `vaccine_name` — str (full name)
-- `data_quality_warnings` — list[str]
-- `freeze_events` — list[dict] with `start_index`, `end_index`, `min_temp_C`, `duration_readings`
-- `logging_gaps` — list[dict] with `index_before`, `index_after`, `duration_hours` (gaps over 4 h)
-- `point_estimate_potency` — float, potency using nominal Ea/A (no uncertainty), including freeze damage
-- `freeze_damage_retention` — float, the fraction retained after freeze damage (1.0 if none or not freeze-sensitive)
-- `mkt_C` — float, WHO Mean Kinetic Temperature in °C
-- `mkt_potency_estimate` — float, potency estimated via MKT baseline
-- `segment_attribution` — list[dict] (see below)
-- `posterior_summary` — dict (see below)
-- `decision_output` — `DecisionOutput` dataclass
-- `potency_samples` — np.ndarray of n_mc_samples potency values
-- `seed` — int, the seed used (`None` if you passed `rng`)
+- `vaccine_type` â€” str
+- `vaccine_name` â€” str (full name)
+- `data_quality_warnings` â€” list[str]
+- `freeze_events` â€” list[dict] with `start_index`, `end_index`, `min_temp_C`, `duration_readings`
+- `logging_gaps` â€” list[dict] with `index_before`, `index_after`, `duration_hours` (gaps over 4 h)
+- `point_estimate_potency` â€” float, potency using nominal Ea/A (no uncertainty), including freeze damage
+- `freeze_damage_retention` â€” float, the fraction retained after freeze damage (1.0 if none or not freeze-sensitive)
+- `mkt_C` â€” float, WHO Mean Kinetic Temperature in Â°C
+- `mkt_potency_estimate` â€” float, potency estimated via MKT baseline
+- `segment_attribution` â€” list[dict] (see below)
+- `posterior_summary` â€” dict (see below)
+- `decision_output` â€” `DecisionOutput` dataclass
+- `potency_samples` â€” np.ndarray of n_mc_samples potency values
+- `seed` â€” int, the seed used (`None` if you passed `rng`)
 
 ### `core.decision.make_decision`
 
-`make_decision(posterior_summary, vaccine_params, segment_attribution, *,
-freeze_events=None, freeze_damage_retention=1.0)` accepts optional freeze
-context for its primary-cause explanation. `run_analysis` supplies this context
-automatically. Existing three-argument callers retain the thermal-segment explanation.
+`make_decision(posterior_summary, vaccine_params, segment_attribution, *, freeze_events=None, freeze_damage_retention=1.0)` accepts optional freeze context for its primary-cause explanation. `run_analysis` supplies this context automatically. Existing three-argument callers retain the thermal-segment explanation.
 
-For freeze-sensitive vaccines, freeze exposure is named when its modeled loss
-(`1 - freeze_damage_retention`) exceeds the total thermal loss
-(`1 - exp(-sum(segment degradation_contribution))`). The text reports the minimum
-observed freeze temperature, the elapsed intervals used by the freeze model
-(an interval counts if either endpoint is below 0°C), and the freeze-only potency
-loss percentage. Otherwise, the existing thermal explanation is used. This changes
-explanatory text only; potency estimates, decision thresholds, and audit hashes
-are unchanged.
+For freeze-sensitive vaccines, freeze exposure is named when its modeled loss (`1 - freeze_damage_retention`) exceeds the total thermal loss (`1 - exp(-sum(segment degradation_contribution))`). The text reports the minimum observed freeze temperature, the elapsed intervals used by the freeze model (an interval counts if either endpoint is below 0Â°C), and the freeze-only potency loss percentage. Otherwise, the existing thermal explanation is used. This changes explanatory text only; potency estimates, decision thresholds, and audit hashes are unchanged.
 
 ---
 
@@ -466,7 +510,7 @@ class VaccineParams:
     name: str                    # Full vaccine name
     Ea_mean: float               # Mean activation energy [J/mol]
     Ea_std: float                # Std deviation of Ea [J/mol]
-    A: float                     # Pre-exponential factor [hr⁻¹]
+    A: float                     # Pre-exponential factor [hrâ»Â¹]
     A_log_std: float             # Log-scale std of A
     shelf_life_hours: float      # Shelf life at ref_temp_K
     ref_temp_K: float            # Reference temperature [K]
@@ -480,7 +524,7 @@ class VaccineParams:
 @dataclass
 class DecisionOutput:
     decision: Decision                      # USE, INVESTIGATE, or DISCARD
-    confidence: float                       # Probability decision is correct [0–1]
+    confidence: float                       # Probability decision is correct [0â€“1]
     estimated_potency_pct: float            # Mean potency [%]
     ci_90: tuple[float, float]             # (lower, upper) 90% CI [%]
     primary_degradation_cause: str          # Human-readable cause description
@@ -511,9 +555,9 @@ Keys returned by `compute_posterior_summary(samples, threshold=None)`:
 | `ci_90_upper` | 95th percentile |
 | `ci_95_lower` | 2.5th percentile |
 | `ci_95_upper` | 97.5th percentile |
-| `prob_above_80pct` | P(potency ≥ 80%) |
-| `prob_above_67pct` | P(potency ≥ 67%) |
-| `prob_above_threshold` | P(potency ≥ `threshold`); only present when `threshold` is given. `run_analysis` passes the vaccine's own minimum, and the decision uses this value. |
+| `prob_above_80pct` | P(potency â‰¥ 80%) |
+| `prob_above_67pct` | P(potency â‰¥ 67%) |
+| `prob_above_threshold` | P(potency â‰¥ `threshold`); only present when `threshold` is given. `run_analysis` passes the vaccine's own minimum, and the decision uses this value. |
 | `std` | Standard deviation |
 
 ---
@@ -526,9 +570,9 @@ Each element of `segment_attribution` is a dict:
 |-----|-------------|
 | `start_ts` | Segment start (Unix seconds) |
 | `end_ts` | Segment end (Unix seconds) |
-| `start_temp_C` | Temperature at start [°C] |
-| `end_temp_C` | Temperature at end [°C] |
-| `mean_temp_C` | Average temperature [°C] |
+| `start_temp_C` | Temperature at start [Â°C] |
+| `end_temp_C` | Temperature at end [Â°C] |
+| `mean_temp_C` | Average temperature [Â°C] |
 | `duration_hours` | Duration [hours] |
 | `degradation_contribution` | Absolute degradation D for this segment |
 | `degradation_fraction` | Fraction of total D (sums to 1.0) |
@@ -554,22 +598,25 @@ Parse a dict (for example loaded from JSON) with parallel lists:
 
 ### `validate_temperature_log(timestamps, temperatures) -> list[str]`
 
-Returns a list of warning strings for: fewer than 2 readings, timestamps that are not strictly increasing, temperatures outside −30 to 60 °C, and gaps over 4 hours.
+Returns a list of warning strings for: fewer than 2 readings, timestamps that are not strictly increasing, temperatures outside âˆ’30 to 60 Â°C, and gaps over 4 hours.
 
 ---
 
 ## Low-level functions
 
 ### `arrhenius_k(T_kelvin, Ea, A) -> float`
+
 Compute rate constant at temperature T_kelvin [K].
 
 ### `integrate_degradation(timestamps, temperatures_C, Ea, A) -> float`
+
 Compute cumulative degradation integral using trapezoidal rule. Returns D such that `P = exp(-D)`.
 
 ### `compute_mkt(temperatures_C, Ea=83000, timestamps=None) -> float`
-Compute WHO Mean Kinetic Temperature in °C. Pass `timestamps` to weight each reading by time, which matters for irregular logging intervals; `run_analysis` does.
+Compute WHO Mean Kinetic Temperature in Â°C. Pass `timestamps` to weight each reading by time, which matters for irregular logging intervals; `run_analysis` does.
 
 ### `derive_A_from_shelf_life(shelf_life_hours, T_ref_C, min_potency, Ea) -> float`
+
 Derive pre-exponential A from labeled shelf-life specification.
 
 ### `monte_carlo_potency_distribution(timestamps, temperatures_C, vaccine_params, n_samples=5000, initial_potency=1.0, logger_accuracy_C=0.5, rng=None) -> np.ndarray`
@@ -581,16 +628,16 @@ Run Monte Carlo uncertainty propagation. Returns an array of potency samples.
 
 For large district-scale audits (up to 5,000 lots per request), use the asynchronous job endpoints instead of synchronous `POST /batch-analyse`:
 
-- `POST /jobs` — Submit a batch of CSV logs. Returns `202 Accepted` with `job_id`, `status: "queued"`, `created_at`, and `expires_at` (or `429 Too Many Requests` if `COLDGUARD_JOB_MAX_ACTIVE` is reached).
-- `GET /jobs/{job_id}` — Poll job status (`queued`, `running`, `completed`, `cancelled`, `failed`), progress (`completed`, `total`, `percent`), and `results` + `summary` once completed. Returns `404` if not found or expired.
-- `DELETE /jobs/{job_id}` — Cancel a queued or running job. An item already running in a worker finishes before a cancel takes effect; remaining chunks are skipped. Returns `404` if not found or expired.
+- `POST /jobs` â€” Submit a batch of CSV logs. Returns `202 Accepted` with `job_id`, `status: "queued"`, `created_at`, and `expires_at` (or `429 Too Many Requests` if `COLDGUARD_JOB_MAX_ACTIVE` is reached).
+- `GET /jobs/{job_id}` â€” Poll job status (`queued`, `running`, `completed`, `cancelled`, `failed`), progress (`completed`, `total`, `percent`), and `results` + `summary` once completed. Returns `404` if not found or expired.
+- `DELETE /jobs/{job_id}` â€” Cancel a queued or running job. An item already running in a worker finishes before a cancel takes effect; remaining chunks are skipped. Returns `404` if not found or expired.
 
 ### Configuration
 
-- `COLDGUARD_JOB_TTL_SECONDS` (default: `3600`) — Time-to-live in seconds before completed/cancelled job results are purged.
-- `COLDGUARD_JOB_WORKERS` (default: `2`) — Worker pool size for the executor (`ProcessPoolExecutor` with `spawn` on POSIX, `ThreadPoolExecutor` on Windows).
-- `COLDGUARD_JOB_BACKEND` (default: `process` on POSIX, `thread` on Windows) — Execution backend (`process` or `thread`).
-- `COLDGUARD_JOB_MAX_ACTIVE` (default: `10`) — Maximum concurrent active (`queued` / `running`) jobs before `POST /jobs` returns `429`.
+- `COLDGUARD_JOB_TTL_SECONDS` (default: `3600`) â€” Time-to-live in seconds before completed/cancelled job results are purged.
+- `COLDGUARD_JOB_WORKERS` (default: `2`) â€” Worker pool size for the executor (`ProcessPoolExecutor` with `spawn` on POSIX, `ThreadPoolExecutor` on Windows).
+- `COLDGUARD_JOB_BACKEND` (default: `process` on POSIX, `thread` on Windows) â€” Execution backend (`process` or `thread`).
+- `COLDGUARD_JOB_MAX_ACTIVE` (default: `10`) â€” Maximum concurrent active (`queued` / `running`) jobs before `POST /jobs` returns `429`.
 
 ### Privacy & Data Retention
 

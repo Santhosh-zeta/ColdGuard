@@ -6,6 +6,9 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+- FHIR R4 export: `POST /export/fhir` and CLI `--fhir-output` generate validated Observation resources, with an optional caller-supplied Immunization reference (#82).
+
 ## [0.2.1] - 2026-12-22
 
 ### Added

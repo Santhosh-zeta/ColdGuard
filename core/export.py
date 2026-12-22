@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
@@ -71,8 +72,15 @@ def to_fhir_observation(
     No patient or facility resources or identifiers are created.
     """
     if immunization_reference is not None:
-        if not immunization_reference.strip():
-            raise ValueError("immunization_reference cannot be blank")
+        if not re.fullmatch(
+            r"Immunization/[A-Za-z0-9\-.]{1,64}",
+            immunization_reference,
+        ):
+            raise ValueError(
+                "immunization_reference must match "
+                "Immunization/{id} with a 1-64 character ID "
+                "containing only letters, digits, hyphens, or periods"
+            )
 
     effective_datetime = None
     if effective_timestamp is not None:
