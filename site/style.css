@@ -106,7 +106,7 @@ select:hover,input[type=email]:hover{border-color:#b7c0d1}
 .verdict{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;border:1px solid;border-radius:var(--r);padding:20px 22px}
 .verdict .badge{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:#fff}
 .verdict .badge svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.verdict .word{margin:0;font-size:1.9rem;letter-spacing:.02em;line-height:1.1}
+.verdict .word{margin:0;font-size:1.9rem;font-weight:800;letter-spacing:.02em;line-height:1.1}
 .verdict .meaning{margin:2px 0 0;color:var(--ink-2)}
 .verdict .vax{color:var(--muted);font-size:.86rem;margin-top:2px}
 .v-USE{background:var(--use-bg);border-color:var(--use-line)} .v-USE .badge{background:var(--use)} .v-USE .word{color:var(--use)}
