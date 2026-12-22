@@ -69,7 +69,9 @@ Uncertainty in the activation energy $E_a$, the pre-exponential factor $A$ and t
 
 ## Quick start
 
-You need Python 3.11 or newer. A virtual environment is recommended.
+**Try it in the browser:** [coldguard-alpha.vercel.app](https://coldguard-alpha.vercel.app) (upload a log or pick a sample; see [docs/DEPLOY.md](docs/DEPLOY.md)).
+
+To run it yourself you need Python 3.11 or newer. A virtual environment is recommended.
 
 ```bash
 git clone https://github.com/Santhosh-zeta/ColdGuard.git
