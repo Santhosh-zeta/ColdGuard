@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from api.jobs import JobManager, JobQueueFullError
+from api.auth import api_key_auth
 from core import __version__
 from core.export import to_dhis2_payload
 from core.utils import parse_csv_log, parse_timezone, run_analysis
@@ -42,6 +43,8 @@ app = FastAPI(
     description="Kinetic-Bayesian vaccine potency estimator",
     version=__version__,
 )
+
+app.middleware("http")(api_key_auth)
 
 
 # Request/Response models
@@ -495,6 +498,6 @@ async def root():
 
 if __name__ == "__main__":
     import uvicorn
-    # Loopback by default: the API has no authentication. Set COLDGUARD_HOST=0.0.0.0
-    # only behind an authenticating reverse proxy.
+    # Loopback by default. For network exposure, configure COLDGUARD_API_KEY
+    # and deploy behind an HTTPS reverse proxy.
     uvicorn.run(app, host=os.environ.get("COLDGUARD_HOST", "127.0.0.1"), port=8000)
