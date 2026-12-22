@@ -24,6 +24,11 @@ const DECISION = {
   INVESTIGATE: { icon: "!", text: "Hold and contact your cold-chain officer" },
   DISCARD: { icon: "✕", text: "Do not administer" },
 };
+const NEXT = {
+  USE: ["Keep the vials in 2–8 °C storage and use them as planned.", "Record this check in your cold-chain register with the audit hash below.", "Check the Vaccine Vial Monitor (VVM) too, if the vial has one."],
+  INVESTIGATE: ["Keep the vials apart, labelled \"do not use\", in 2–8 °C storage.", "Share this result with your district cold-chain officer before use.", "Check the VVM and any shake test your programme requires."],
+  DISCARD: ["Do not administer these vials.", "Follow your programme's procedure for discarding and reporting.", "Report the excursion so the cause (power, equipment, transport) can be fixed."],
+};
 
 let csvText = "";
 let vaccines = [];
@@ -76,7 +81,7 @@ async function analyse(ev) {
   ev.preventDefault();
   if (!csvText) return showError("Choose a temperature log or a sample first.");
   hideError();
-  $("go").disabled = true; $("go").textContent = "Analysing…";
+  $("go").disabled = true; $("go").querySelector(".label").textContent = "Analysing…";
   try {
     const res = await fetch("/api/analyse", {
       method: "POST",
@@ -90,7 +95,7 @@ async function analyse(ev) {
   } catch (e) {
     showError(e.message);
   } finally {
-    $("go").disabled = false; $("go").textContent = "Analyse";
+    $("go").disabled = false; $("go").querySelector(".label").textContent = "Analyse";
   }
 }
 
@@ -128,6 +133,9 @@ function renderResult(r) {
     <p class="muted">${r.n_readings} readings over ${hours.toFixed(1)} hours. Shaded band: 2–8 °C.</p>
     ${warns.map((w) => `<p class="warn">${esc(w)}</p>`).join("")}
     <p>${esc(d.explanation)}</p>
+    <div class="next"><h4>What to do next</h4><ul>${NEXT[d.decision].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      <p class="muted">This is decision support, not a replacement for your programme's SOPs.</p></div>
+    ${segTable(r.segment_attribution)}
     <p class="muted">Audit hash <code>${esc(d.audit_hash.slice(0, 16))}…</code> · seed ${esc(r.seed)}</p>
     <div class="actions">
       <button class="ghost" type="button" id="dl">Download result (JSON)</button>
@@ -137,6 +145,17 @@ function renderResult(r) {
   $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   $("dl").onclick = () => download(r);
   if ($("save")) $("save").onclick = () => (user ? saveResult() : openSignin());
+}
+
+function segTable(segs) {
+  if (!Array.isArray(segs) || !segs.length) return "";
+  const top = [...segs].sort((x, y) => y.degradation_fraction - x.degradation_fraction).slice(0, 5);
+  const when = (t) => new Date(t * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const rows = top.map((g) => `<tr><td>${when(g.start_ts)}</td><td>${g.duration_hours.toFixed(1)} h</td>
+    <td>${g.mean_temp_C.toFixed(1)} °C</td><td>${(100 * g.degradation_fraction).toFixed(1)}%</td></tr>`).join("");
+  return `<details class="more"><summary>Which parts of the log cost the most potency</summary>
+    <table class="seg"><thead><tr><th>Started</th><th>Length</th><th>Mean temp</th><th>Share of loss</th></tr></thead>
+    <tbody>${rows}</tbody></table></details>`;
 }
 
 function chartSvg(text) {

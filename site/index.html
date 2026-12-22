@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ColdGuard · vaccine potency from a temperature log</title>
 <meta name="description" content="Upload a cold-chain temperature log and get USE / INVESTIGATE / DISCARD with an honest uncertainty estimate. Open source research prototype.">
+<meta name="theme-color" content="#0b1d33">
+<meta property="og:title" content="ColdGuard: is this vaccine still potent?">
+<meta property="og:description" content="Turn a cold-chain temperature log into USE / INVESTIGATE / DISCARD with an honest uncertainty estimate.">
+<meta property="og:image" content="/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b1d33'/%3E%3Ctext x='50' y='70' font-size='62' text-anchor='middle' fill='%237dd3fc'%3E%E2%9D%84%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -23,6 +28,11 @@
   <section class="hero">
     <h1>Is this vaccine still potent?</h1>
     <p>Upload a fridge or carrier temperature log. ColdGuard models heat damage with Arrhenius kinetics and Monte Carlo sampling, and tells you <strong>USE</strong>, <strong>INVESTIGATE</strong> or <strong>DISCARD</strong>, with how sure it is.</p>
+    <ol class="how" aria-label="How it works">
+      <li><b>Upload</b><span>A CSV from any fridge, freezer or carrier logger.</span></li>
+      <li><b>Model</b><span>Arrhenius heat damage plus freeze damage, 2,000 Monte Carlo runs.</span></li>
+      <li><b>Decide</b><span>USE, INVESTIGATE or DISCARD, with a 90% interval.</span></li>
+    </ol>
     <p class="notice" role="note"><strong>Research prototype.</strong> Not a certified medical device. Follow your programme's SOPs and your cold-chain officer's judgement.</p>
   </section>
 
@@ -57,7 +67,7 @@
     </div>
 
     <p id="error" class="error" role="alert" hidden></p>
-    <button id="go" class="primary" type="submit">Analyse</button>
+    <button id="go" class="primary" type="submit"><span class="spin" aria-hidden="true"></span><span class="label">Analyse</span></button>
   </form>
 
   <section id="result" class="card" hidden aria-live="polite"></section>
@@ -82,8 +92,11 @@
   </dialog>
 </main>
 
-<footer class="wrap foot">
-  <p>ColdGuard <span id="ver"></span> · MIT licence · <a href="https://github.com/Santhosh-zeta/ColdGuard/blob/main/docs/SCIENCE.md">How the model works</a></p>
+<footer class="foot">
+  <div class="wrap">
+    <p>ColdGuard <span id="ver"></span> · open source under the MIT licence</p>
+    <p><a href="https://github.com/Santhosh-zeta/ColdGuard/blob/main/docs/SCIENCE.md">How the model works</a> · <a href="https://github.com/Santhosh-zeta/ColdGuard/blob/main/docs/USER_GUIDE.md">User guide</a> · <a href="https://github.com/Santhosh-zeta/ColdGuard/issues">Report a problem</a> · <a href="https://github.com/Santhosh-zeta/ColdGuard/blob/main/CONTRIBUTING.md">Contribute</a></p>
+  </div>
 </footer>
 <script type="module" src="/app.js"></script>
 </body>
