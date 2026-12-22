@@ -45,7 +45,7 @@ Quick check that the server is up:
 
 ```bash
 curl http://localhost:8000/health
-# {"status":"ok","version":"0.2.0"}
+# {"status":"ok","version":"0.2.1"}
 ```
 
 ## Endpoints
@@ -74,14 +74,14 @@ Liveness check.
 | Field | Type | Description |
 |-------|------|-------------|
 | `status` | string | Always `"ok"` when the service is running |
-| `version` | string | ColdGuard package version, e.g. `"0.2.0"` |
+| `version` | string | ColdGuard package version, e.g. `"0.2.1"` |
 
 ```bash
 curl http://localhost:8000/health
 ```
 
 ```json
-{"status": "ok", "version": "0.2.0"}
+{"status": "ok", "version": "0.2.1"}
 ```
 
 ---

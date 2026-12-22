@@ -226,7 +226,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the design and its invariants.
 
 ## Project status and roadmap
 
-ColdGuard is at **v0.2.0** (alpha). The engine, CLI, web app, API and mobile app work, and CI runs about 240 Python tests on Python 3.11 to 3.13 plus Jest tests for the mobile app. What the project does not yet have is evidence: real stability data, independently derived parameters and a field study.
+ColdGuard is at **v0.2.1** (alpha). The engine, CLI, web app (also [hosted](https://coldguard-alpha.vercel.app)), API and mobile app work, and CI runs about 300 Python tests on Python 3.11 to 3.13 plus Jest tests for the mobile app. What the project does not yet have is evidence: real stability data, independently derived parameters and a field study.
 
 The roadmap lives in the issue tracker. The main threads are:
 
@@ -278,7 +278,7 @@ If ColdGuard helps your work, please cite it. GitHub's **Cite this repository** 
   title   = {ColdGuard: Kinetic-Bayesian Vaccine Potency Estimation for India's Cold Chain},
   author  = {Santhosh V},
   year    = {2026},
-  version = {0.2.0},
+  version = {0.2.1},
   url     = {https://github.com/Santhosh-zeta/ColdGuard},
   license = {MIT}
 }

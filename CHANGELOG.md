@@ -6,6 +6,8 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-22
+
 ### Added
 - `core.utils.parse_csv_text()` parses CSV that is already in memory. The API's `/batch-analyse` and the hosted web app use it, so CSV text received over the network can never be treated as a file path (CodeQL `py/path-injection`).
 - Hosted web app for Vercel (`vercel_app.py`, `site/`): upload a log or pick a sample and get the decision, potency, 90% interval and MKT in the browser, with bounded requests and optional sign-in to keep a history of analysis summaries in Supabase. See `docs/DEPLOY.md`.
@@ -168,5 +170,7 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ---
 
-[Unreleased]: https://github.com/Santhosh-zeta/ColdGuard/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Santhosh-zeta/ColdGuard/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Santhosh-zeta/ColdGuard/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/Santhosh-zeta/ColdGuard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Santhosh-zeta/ColdGuard/releases/tag/v0.1.0
