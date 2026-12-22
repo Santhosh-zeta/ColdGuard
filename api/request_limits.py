@@ -34,8 +34,8 @@ def count_csv_readings(csv_data: str) -> int:
     # Physical lines are a conservative upper bound on logical CSV records,
     # regardless of delimiter, quoting, or multiline fields. Count without
     # allocating a list of every line.
-    return max(0, sum(1 for line in io.StringIO(csv_data, newline=None)
-                      if line.strip()) - 1)
+    lines = sum(1 for line in io.StringIO(csv_data, newline=None) if line.strip())
+    return max(0, lines - 1)
 
 
 class RequestBodyLimitMiddleware:
@@ -72,7 +72,7 @@ class RequestBodyLimitMiddleware:
 
         # Bounded read-ahead: body is rejected before FastAPI decodes JSON.
         # This also protects chunked bodies with missing/understated lengths.
-        chunks = []
+        buffer = bytearray()
         total = 0
         while True:
             event = await receive()
@@ -84,11 +84,12 @@ class RequestBodyLimitMiddleware:
             total += len(payload)
             if total > maximum:
                 return await self._reject(scope, receive, send, maximum)
-            chunks.append(payload)
+            buffer.extend(payload)
             if not event.get("more_body", False):
                 break
 
-        body = b"".join(chunks)
+        body = bytes(buffer)
+        del buffer
         delivered = False
 
         async def replay():
