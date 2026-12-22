@@ -154,3 +154,24 @@ def test_aggregate_budget_covers_batch_and_async_jobs(monkeypatch):
     monkeypatch.setenv("COLDGUARD_MAX_MC_WORK", "600")
     assert len(BatchRequest.model_validate(payload).batch) == 2
     assert len(JobBatchRequest.model_validate(payload).batch) == 2
+
+
+def test_many_small_and_empty_chunks_preserve_exact_body(monkeypatch):
+    monkeypatch.setenv("COLDGUARD_MAX_REQUEST_BODY_BYTES", "4")
+    messages, called = _asgi_request([], [b""] * 1000 + [b"a", b"b", b"c", b"d"])
+    assert called == [True]
+    assert messages[1]["body"] == b"abcd"
+
+
+def test_csv_work_count_handles_alternative_delimiters_and_line_endings():
+    assert count_csv_readings("timestamp;temperature\r0;5\r3600;6\r") == 2
+    assert count_csv_readings("timestamp,temperature\r\n0,5\r\n\r\n3600,6") == 2
+    assert count_csv_readings('timestamp,temperature\n"0\n",5\n3600,6') == 3
+
+
+def test_duplicate_content_length_is_rejected():
+    messages, called = _asgi_request(
+        [(b"content-length", b"1"), (b"content-length", b"2")], [b"a"]
+    )
+    assert messages[0]["status"] == 400
+    assert not called
