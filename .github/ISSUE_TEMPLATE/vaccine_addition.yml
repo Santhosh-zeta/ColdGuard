@@ -1,0 +1,68 @@
+name: Vaccine addition or parameter change
+description: Propose a new vaccine for VACCINE_DB, or a change to an existing vaccine's kinetic parameters.
+title: "[Vaccine]: "
+labels: ["vaccine-addition", "scientific"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every parameter needs a **primary source**: a WHO document number, a DOI or a manufacturer package insert. Unsourced values, or values taken from an AI tool, will not be accepted. The steps to add a vaccine are in [CONTRIBUTING.md](https://github.com/Santhosh-zeta/ColdGuard/blob/main/CONTRIBUTING.md#add-a-vaccine).
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type of request
+      options:
+        - Add a new vaccine
+        - Change parameters of an existing vaccine
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Vaccine name and short code
+      placeholder: e.g. Measles-Rubella, MR
+    validations:
+      required: true
+  - type: input
+    id: programme
+    attributes:
+      label: Where is it used?
+      placeholder: e.g. India UIP, WHO EPI
+    validations:
+      required: true
+  - type: textarea
+    id: parameters
+    attributes:
+      label: Kinetic parameters
+      description: Give each value with its uncertainty and the number of the source in the next field. For a change, also give the current value.
+      value: |
+        | Parameter | Value | Uncertainty (±) | Source |
+        |-----------|-------|-----------------|--------|
+        | Activation energy Eₐ (kJ/mol) | | | |
+        | Shelf life (months) | | | |
+        | Reference storage temperature (°C) | | | |
+        | Minimum acceptable potency (%) | | | |
+        | Freeze-sensitive (yes/no) | | | |
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Primary sources
+      description: Numbered list. Include the page or table for each value.
+      placeholder: |
+        1. WHO/GPV/98.07, table 3 (Eₐ)
+        2. Manufacturer package insert, section 6.3 (shelf life)
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Stability data (optional, strongly preferred)
+      description: Published temperature-potency measurements as CSV with the columns `temperature_celsius,time_hours,potency_fraction,source_doi`.
+      render: text
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything unusual about this vaccine's degradation (non-Arrhenius behaviour, multiple components, freeze damage, diluent) that the model should know about.

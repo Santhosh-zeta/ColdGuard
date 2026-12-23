@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import hashlib
 import io
+import math
+import operator
 from pathlib import Path
-from typing import IO, Any, Dict, List, Optional, Tuple, Union
+from typing import IO, Any, Dict, List, Optional, Tuple, TypedDict, Union
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
@@ -22,8 +24,26 @@ from .arrhenius import (
     compute_freeze_damage_fraction,
 )
 from .bayesian import monte_carlo_potency_distribution, compute_posterior_summary
-from .decision import make_decision
+from .decision import DecisionOutput, make_decision
 from .vaccine_params import FREEZE_THRESHOLD_C, VACCINE_DB
+
+
+class AnalysisResult(TypedDict):
+    vaccine_type: str
+    vaccine_name: str
+    data_quality_warnings: List[str]
+    freeze_events: List[Dict[str, Any]]
+    logging_gaps: List[Dict[str, Any]]
+    point_estimate_potency: float
+    freeze_damage_retention: float
+    mkt_C: float
+    mkt_potency_estimate: float
+    segment_attribution: List[Dict[str, Any]]
+    posterior_summary: Dict[str, Any]
+    decision_output: DecisionOutput
+    potency_samples: np.ndarray
+    seed: Optional[int]
+
 
 # ---------------------------------------------------------------------------
 # Parsing
@@ -70,14 +90,23 @@ def parse_timezone(tz: str) -> ZoneInfo:
     """Resolve an IANA timezone name or raise a clear ``ValueError``."""
     try:
         return ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError, TypeError) as exc:
+    except (ZoneInfoNotFoundError, ValueError, TypeError, OSError) as exc:
+        # OSError: e.g. a key too long for the filesystem ("File name too
+        # long"), whose message would also expose the tzdata install path.
         raise ValueError(f"Unknown timezone {tz!r}") from exc
 
 
-def _parse_csv_timestamp(raw: Any, zone: ZoneInfo) -> float:
+def _parse_csv_timestamp(raw: Any, zone: ZoneInfo, after: Optional[float] = None) -> float:
     dt = dtparser.parse(str(raw))
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=zone)
+        if after is not None and dt.timestamp() <= after:
+            # A naive wall-clock time inside a DST fall-back hour occurs twice.
+            # When the first reading would not move forward, the logger has
+            # entered the repeated hour, so take the second occurrence.
+            later = dt.replace(fold=1)
+            if later.timestamp() > after:
+                dt = later
     return dt.timestamp()
 
 
@@ -117,9 +146,23 @@ def parse_csv_log(
         Messages name the columns that were found or the offending row, so
         the user can fix the file.
     """
-    zone = parse_timezone(tz)
-
+    parse_timezone(tz)
     text, label = _read_text(filepath)
+    return parse_csv_text(text, tz=tz, label=label)
+
+
+def parse_csv_text(
+    text: str, tz: str = "Asia/Kolkata", label: str = "<input>"
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Parse temperature-log CSV *text* (already read into memory).
+
+    Same rules and return values as :func:`parse_csv_log`; use this for CSV
+    received over the network so the data can never be treated as a path.
+    *label* names the source in error messages.
+    """
+    zone = parse_timezone(tz)
+    if text.startswith("\ufeff"):
+        text = text[1:]
     delimiter = _detect_delimiter(text)
     try:
         df = pd.read_csv(io.StringIO(text), sep=delimiter, skipinitialspace=True)
@@ -127,8 +170,17 @@ def parse_csv_log(
         raise ValueError(f"Failed to parse CSV file {label}: {exc}") from exc
 
     # Normalise column names
-    col_map = {}
+    col_map: Dict[Any, str] = {}
+    # The documented column name always wins, so another column that merely
+    # contains "temp" (e.g. "temp_alarm" or "attempt") listed before it cannot
+    # be analysed in its place.
     for col in df.columns:
+        if str(col).strip().lower().replace(" ", "_").replace("-", "_") == "temperature_celsius":
+            col_map[col] = "temperature_celsius"
+            break
+    for col in df.columns:
+        if col in col_map:
+            continue
         low = str(col).strip().lower().replace(" ", "_").replace("-", "_")
         if low in ("timestamp", "ts", "time", "datetime"):
             if "timestamp" not in col_map.values():
@@ -160,39 +212,46 @@ def parse_csv_log(
     # Convert timestamps
     ts_raw = df["timestamp"]
     if pd.api.types.is_numeric_dtype(ts_raw):
-        timestamps = ts_raw.values.astype(float)
+        timestamps = np.asarray(ts_raw, dtype=float)
         # Epoch milliseconds (13 digits) are common in logger exports.
         if np.all(np.abs(timestamps[np.isfinite(timestamps)]) > 1e11):
             timestamps = timestamps / 1000.0
     else:
-        timestamps = np.array(
-            [_parse_csv_timestamp(t, zone) for t in ts_raw], dtype=float
-        )
+        parsed: List[float] = []
+        for t in ts_raw:
+            parsed.append(_parse_csv_timestamp(t, zone, parsed[-1] if parsed else None))
+        timestamps = np.array(parsed, dtype=float)
 
     # Temperatures: numbers as-is; text columns may use a decimal comma ("5,2").
     temp_raw = df["temperature_celsius"]
     if pd.api.types.is_numeric_dtype(temp_raw):
-        temperatures_C = temp_raw.values.astype(float)
+        temperatures_C = np.asarray(temp_raw, dtype=float)
     else:
         cleaned = temp_raw.astype(str).str.strip().str.replace(",", ".", regex=False)
         cleaned = cleaned.where(temp_raw.notna() & (cleaned != ""), other=None)
         numeric = pd.to_numeric(cleaned, errors="coerce")
-        bad = numeric.isna() & cleaned.notna()
+        bad = np.asarray(numeric.isna() & cleaned.notna(), dtype=bool)
         if bad.any():
-            row = int(np.flatnonzero(bad.values)[0])
+            row = int(np.flatnonzero(bad)[0])
             raise ValueError(
                 f"Temperature value {temp_raw.iloc[row]!r} in row {row + 1} of {label} "
                 "is not a number"
             )
-        temperatures_C = numeric.values.astype(float)
+        temperatures_C = np.asarray(numeric, dtype=float)
     return timestamps, temperatures_C
 
 
-def parse_json_log(data_dict: Dict[str, Any]) -> Tuple[np.ndarray, np.ndarray]:
+def parse_json_log(
+    data_dict: Dict[str, Any], tz: str = "Asia/Kolkata"
+) -> Tuple[np.ndarray, np.ndarray]:
     """Parse a temperature log from a dict (e.g. loaded from JSON).
 
     Expects keys ``timestamps`` (list of ISO-8601 strings or unix ints)
     and ``temperatures_C`` (list of floats).
+
+    Naive ISO-8601 strings (no UTC offset) are interpreted in the IANA
+    timezone *tz*, exactly as in :func:`parse_csv_log`, never in the host
+    machine's local time.
 
     Returns
     -------
@@ -205,12 +264,14 @@ def parse_json_log(data_dict: Dict[str, Any]) -> Tuple[np.ndarray, np.ndarray]:
     if not raw_ts or not raw_tc:
         raise ValueError("data_dict must have 'timestamps' and 'temperatures_C' keys")
 
+    zone = parse_timezone(tz)
     if isinstance(raw_ts[0], (int, float)):
         timestamps = np.asarray(raw_ts, dtype=float)
     else:
-        timestamps = np.array(
-            [dtparser.parse(str(t)).timestamp() for t in raw_ts], dtype=float
-        )
+        parsed: List[float] = []
+        for t in raw_ts:
+            parsed.append(_parse_csv_timestamp(t, zone, parsed[-1] if parsed else None))
+        timestamps = np.array(parsed, dtype=float)
 
     temperatures_C = np.asarray(raw_tc, dtype=float)
     return timestamps, temperatures_C
@@ -339,7 +400,7 @@ def run_analysis(
     logger_accuracy_C: float = 0.5,
     rng: Optional[np.random.Generator] = None,
     seed: Optional[int] = None,
-) -> Dict[str, Any]:
+) -> AnalysisResult:
     """Run the complete ColdGuard analysis pipeline.
 
     Parameters
@@ -365,8 +426,9 @@ def run_analysis(
     ------
     ValueError
         If the vaccine is unknown, fewer than 2 readings are given, lengths
-        differ, readings contain NaN/inf, or timestamps are not strictly
-        increasing.
+        differ, readings contain NaN/inf, timestamps are not strictly
+        increasing, ``n_mc_samples`` is below 2, ``initial_potency`` is
+        outside [0, 1], or ``logger_accuracy_C`` is negative or not finite.
 
     Returns
     -------
@@ -408,6 +470,18 @@ def run_analysis(
         raise ValueError(
             "Timestamps must be strictly increasing (found out-of-order or duplicate timestamps)"
         )
+    try:
+        n_mc_samples = operator.index(n_mc_samples)
+    except TypeError:
+        raise ValueError("n_mc_samples must be an integer") from None
+    if n_mc_samples < 2:
+        raise ValueError("n_mc_samples must be at least 2")
+    initial_potency = float(initial_potency)
+    if not (0.0 <= initial_potency <= 1.0):  # also rejects NaN
+        raise ValueError("initial_potency must be a fraction between 0 and 1")
+    logger_accuracy_C = float(logger_accuracy_C)
+    if not (0.0 <= logger_accuracy_C < math.inf):  # also rejects NaN
+        raise ValueError("logger_accuracy_C must be a finite, non-negative number")
     if rng is None:
         if seed is None:
             # No seed given: derive one from the inputs so the same log always

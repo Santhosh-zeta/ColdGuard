@@ -1,73 +1,87 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useTranslation } from "../i18n/useTranslation";
+import Icon from "./ui/Icon";
+import { decisionColors, radii, spacing, typography } from "../theme";
 
-const STYLES = {
-  USE: {
-    background: "#E8F5E9",
-    border: "#4CAF50",
-    text: "#1B5E20",
-    emoji: "✅",
-  },
-  INVESTIGATE: {
-    background: "#FFF3E0",
-    border: "#FF9800",
-    text: "#E65100",
-    emoji: "⚠️",
-  },
-  DISCARD: {
-    background: "#FFEBEE",
-    border: "#F44336",
-    text: "#B71C1C",
-    emoji: "🚫",
-  },
+// The decision is never shown by colour alone: icon + word + colour.
+const ICONS = {
+  USE: "check",
+  INVESTIGATE: "alert",
+  DISCARD: "close",
 };
 
 /**
  * DecisionBanner
  *
  * Props:
- *   decision   {string|object} "USE" | "INVESTIGATE" | "DISCARD" or { decision, confidence, explanation }
- *   message    {string}        Short explanation text
- *   confidence {number}        0–1
- *   posterior  {object}        Optional posterior summary
+ *   decision    {string|object} "USE" | "INVESTIGATE" | "DISCARD" or { decision, confidence, explanation }
+ *   message     {string}        Short explanation text
+ *   confidence  {number}        0–1
+ *   posterior   {object}        Optional posterior summary
+ *   vaccineName {string}        Optional vaccine name shown under the decision
  */
-export default function DecisionBanner({ decision, message, confidence, posterior }) {
+export default function DecisionBanner({ decision, message, confidence, posterior, vaccineName }) {
   const { t } = useTranslation();
 
   const decKey = (typeof decision === "object" && decision !== null)
     ? decision.decision
     : decision;
-  const normalizedKey = (decKey || "INVESTIGATE").toUpperCase();
-  const style = STYLES[normalizedKey] || STYLES.INVESTIGATE;
+  const normalizedKey = ICONS[(decKey || "").toUpperCase()]
+    ? decKey.toUpperCase()
+    : "INVESTIGATE";
+  const palette = decisionColors(normalizedKey);
 
   const confVal = confidence !== undefined
     ? confidence
     : (typeof decision === "object" && decision !== null
         ? decision.confidence
-        : (posterior ? (posterior.probAbove80 ?? posterior.prob_above_80pct) : undefined));
+        : (posterior
+            ? (posterior.probAboveThreshold ?? posterior.prob_above_threshold
+                ?? posterior.probAbove80 ?? posterior.prob_above_80pct)
+            : undefined));
 
   const displayDecision = t(normalizedKey.toLowerCase()) || normalizedKey;
   const displayMsg = message || (typeof decision === "object" && decision !== null
     ? decision.explanation
     : t(`${normalizedKey.toLowerCase()}Message`));
+  const confText = confVal !== undefined
+    ? `${t("confidence")}: ${(confVal * 100).toFixed(0)}%`
+    : null;
+
+  const a11yLabel = [displayDecision, vaccineName, confText, displayMsg]
+    .filter(Boolean)
+    .join(". ");
 
   return (
     <View
-      style={[
-        styles.container,
-        { backgroundColor: style.background, borderColor: style.border },
-      ]}
+      style={[styles.container, { backgroundColor: palette.bg, borderColor: palette.border }]}
+      accessible
+      accessibilityRole="summary"
+      accessibilityLabel={a11yLabel}
+      accessibilityLiveRegion="polite"
+      testID="decision-banner"
     >
-      <Text style={styles.emoji}>{style.emoji}</Text>
-      <Text style={[styles.decision, { color: style.text }]}>{displayDecision}</Text>
-      {confVal !== undefined && (
-        <Text style={[styles.confidence, { color: style.text }]}>
-          {t("confidence")}: {(confVal * 100).toFixed(0)}%
-        </Text>
-      )}
+      <View style={styles.header}>
+        <View style={[styles.iconDisc, { backgroundColor: palette.solid }]}>
+          <Icon name={ICONS[normalizedKey]} size={32} color={palette.onSolid} strokeWidth={2.75} />
+        </View>
+        <View style={styles.headerText}>
+          <Text style={[styles.decision, { color: palette.fg }]}>{displayDecision}</Text>
+          {vaccineName ? (
+            <Text style={[styles.vaccine, { color: palette.fg }]}>{vaccineName}</Text>
+          ) : null}
+        </View>
+      </View>
+
+      {confText ? (
+        <View style={[styles.confidencePill, { borderColor: palette.border }]}>
+          <Text style={[styles.confidence, { color: palette.fg }]}>{confText}</Text>
+        </View>
+      ) : null}
+
       {displayMsg ? (
-        <Text style={[styles.message, { color: style.text }]}>{displayMsg}</Text>
+        <Text style={[styles.message, { color: palette.fg }]}>{displayMsg}</Text>
       ) : null}
     </View>
   );
@@ -76,28 +90,45 @@ export default function DecisionBanner({ decision, message, confidence, posterio
 const styles = StyleSheet.create({
   container: {
     borderWidth: 2,
-    borderRadius: 12,
-    padding: 20,
-    alignItems: "center",
-    marginVertical: 12,
+    borderRadius: radii.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
   },
-  emoji: {
-    fontSize: 40,
-    marginBottom: 8,
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  iconDisc: {
+    width: 56,
+    height: 56,
+    borderRadius: radii.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerText: {
+    flex: 1,
   },
   decision: {
-    fontSize: 28,
-    fontWeight: "bold",
-    letterSpacing: 1,
+    ...typography.display,
+  },
+  vaccine: {
+    ...typography.label,
+    marginTop: spacing.xxs,
+  },
+  confidencePill: {
+    alignSelf: "flex-start",
+    borderWidth: 1,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    marginTop: spacing.md,
   },
   confidence: {
-    fontSize: 16,
-    marginTop: 4,
+    ...typography.bodyStrong,
   },
   message: {
-    fontSize: 14,
-    textAlign: "center",
-    marginTop: 10,
-    lineHeight: 20,
+    ...typography.body,
+    marginTop: spacing.md,
   },
 });

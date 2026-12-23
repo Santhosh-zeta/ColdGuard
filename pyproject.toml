@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coldguard"
-version = "0.2.0"
+version = "0.2.1"
 description = "Kinetic-Bayesian vaccine potency estimation for cold chain management"
 readme = "README.md"
 license = { text = "MIT" }
@@ -47,7 +47,9 @@ dev = [
     "pytest>=7.4.0",
     "httpx>=0.27.0",
     "ruff>=0.1.0",
+    "mypy>=1.8.0",
     "black>=23.0.0",
+    "hypothesis>=6.100.0",
     "jupyter>=1.0.0",
 ]
 api = [
@@ -76,6 +78,15 @@ py-modules = ["coldguard_cli"]
 [tool.setuptools.packages.find]
 include = ["core*", "api*", "web_app*"]
 
+[tool.setuptools.package-data]
+core = ["py.typed"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["core"]
+check_untyped_defs = true
+ignore_missing_imports = true
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
@@ -87,3 +98,17 @@ ignore = ["E501"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+
+# Hosted web app on Vercel (see vercel_app.py and docs/DEPLOY.md). Vercel
+# installs the project's core dependencies plus the "vercel" group below.
+[dependency-groups]
+vercel = [
+    "fastapi>=0.110.0",
+    "pydantic>=2.0.0",
+]
+
+[tool.uv]
+default-groups = ["vercel"]
+
+[tool.vercel]
+entrypoint = "vercel_app:app"

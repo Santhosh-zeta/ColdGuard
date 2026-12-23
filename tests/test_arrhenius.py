@@ -11,6 +11,7 @@ from core.arrhenius import (
     integrate_degradation,
     compute_potency,
     compute_mkt,
+    mkt_potency_estimate,
     derive_A_from_shelf_life,
     compute_segment_attribution,
 )
@@ -92,6 +93,15 @@ def test_mkt_formula(dpt):
     temps = np.full(100, 5.0)
     mkt = compute_mkt(temps, Ea=dpt.Ea_mean)
     assert abs(mkt - 5.0) < 0.01
+
+
+def test_mkt_potency_estimate_matches_compute_potency_at_constant_temperature(dpt):
+    ts, temps = _constant_log(5.0, 48.0)
+
+    mkt_estimate = mkt_potency_estimate(ts, temps, dpt)
+    direct_estimate = compute_potency(ts, temps, dpt.Ea_mean, dpt.A)
+
+    assert mkt_estimate == pytest.approx(direct_estimate, rel=1e-6)
 
 
 def test_derive_A_from_shelf_life_round_trip(dpt):

@@ -100,4 +100,25 @@ export default {
   // Errors
   errorGeneric: "ఒక లోపం సంభవించింది. దయచేసి మళ్లీ ప్రయత్నించండి.",
   errorNetwork: "నెట్‌వర్క్ లోపం. దయచేసి మీ ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేయండి.",
+
+  // Logger step, QR import, charts and navigation
+  stepLogger: "లాగర్ (ఐచ్ఛికం)",
+  scanHint: "రీడింగ్‌లను నింపడానికి లాగర్ QR కోడ్‌ను స్కాన్ చేయండి, లేదా దశ 3లో నమోదు చేయండి.",
+  loggerId: "లాగర్ ID",
+  loggerIdPlaceholder: "లాగర్ IDని నమోదు చేయండి",
+  scanLogger: "లాగర్‌ను స్కాన్ చేయండి",
+  cancel: "రద్దు చేయండి",
+  cameraPermissionTitle: "కెమెరా అనుమతి",
+  cameraPermissionMessage: "లాగర్‌ను స్కాన్ చేయడానికి కెమెరా అనుమతి అవసరం. మీరు లాగర్ IDని చేతితో కూడా నమోదు చేయవచ్చు.",
+  qrUnrecognisedTitle: "గుర్తించబడని QR కోడ్",
+  qrUnrecognisedMessage: "ఈ QR కోడ్ గుర్తించబడిన లాగర్ ఫార్మాట్‌లో లేదు.",
+  qrInvalidTitle: "చెల్లని లాగర్ డేటా",
+  qrInvalidMessage: "ఈ QR కోడ్‌లోని లాగర్ డేటాలో కొన్ని రీడింగ్‌లు లేవు, తప్పుగా ఉన్నాయి లేదా క్రమం తప్పాయి.",
+  qrImportedTitle: "లాగర్ డేటా దిగుమతి అయింది",
+  qrImportedMessage: "{count} రీడింగ్‌లు దిగుమతి అయ్యాయి. విశ్లేషించే ముందు టీకా రకాన్ని తనిఖీ చేయండి.",
+  readingsCount: "{count} రీడింగ్‌లు",
+  timelineNormal: "సాధారణం (≤8°C)",
+  timelineExcursion: "పరిమితి దాటింది (>8°C)",
+  backToReadings: "రీడింగ్‌లకు తిరిగి వెళ్ళండి",
+  changeLanguage: "భాష మార్చండి",
 };

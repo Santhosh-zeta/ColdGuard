@@ -98,4 +98,25 @@ export default {
   // Errors
   errorGeneric: "ஒரு பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.",
   errorNetwork: "நெட்வொர்க் பிழை. உங்கள் இணைப்பை சரிபார்க்கவும்.",
+
+  // Logger step, QR import, charts and navigation
+  stepLogger: "லாகர் (விருப்பத்தேர்வு)",
+  scanHint: "வாசிப்புகளை நிரப்ப லாகரின் QR குறியீட்டை ஸ்கேன் செய்யவும், அல்லது படி 3 இல் உள்ளிடவும்.",
+  loggerId: "லாகர் ஐடி",
+  loggerIdPlaceholder: "லாகர் ஐடியை உள்ளிடவும்",
+  scanLogger: "லாகரை ஸ்கேன் செய்யவும்",
+  cancel: "ரத்து செய்",
+  cameraPermissionTitle: "கேமரா அனுமதி",
+  cameraPermissionMessage: "லாகரை ஸ்கேன் செய்ய கேமரா அனுமதி தேவை. லாகர் ஐடியை நீங்களே உள்ளிடலாம்.",
+  qrUnrecognisedTitle: "அடையாளம் காணப்படாத QR குறியீடு",
+  qrUnrecognisedMessage: "இந்த QR குறியீடு அறியப்பட்ட லாகர் வடிவத்தில் இல்லை.",
+  qrInvalidTitle: "தவறான லாகர் தரவு",
+  qrInvalidMessage: "இந்த QR குறியீட்டின் லாகர் தரவில் சில வாசிப்புகள் விடுபட்டுள்ளன, தவறாக உள்ளன அல்லது வரிசை மாறியுள்ளன.",
+  qrImportedTitle: "லாகர் தரவு இறக்குமதி செய்யப்பட்டது",
+  qrImportedMessage: "{count} வாசிப்புகள் இறக்குமதி செய்யப்பட்டன. பகுப்பாய்வுக்கு முன் தடுப்பூசி வகையைச் சரிபார்க்கவும்.",
+  readingsCount: "{count} வாசிப்புகள்",
+  timelineNormal: "இயல்பு (≤8°C)",
+  timelineExcursion: "வரம்பு மீறல் (>8°C)",
+  backToReadings: "வாசிப்புகளுக்குத் திரும்பு",
+  changeLanguage: "மொழியை மாற்று",
 };

@@ -1,16 +1,24 @@
-# 🧊 कोल्डगार्ड (ColdGuard)
+# कोल्डगार्ड (ColdGuard)
+
+[English](README.md) · [उपयोगकर्ता गाइड (अंग्रेज़ी)](docs/USER_GUIDE.md) · [योगदान (अंग्रेज़ी)](CONTRIBUTING.md)
 
 **ColdGuard** तापमान लॉग देखकर वैक्सीन की बची हुई शक्ति का अनुमान लगाता है। यह स्वास्थ्यकर्मियों को बताता है कि वैक्सीन **उपयोग करें**, **जांच करें**, या **नष्ट करें**। यह फैसला लेने में मदद करता है; ज़रूरत पड़ने पर स्वास्थ्य अधिकारी से सलाह लें।
 
+> [!WARNING]
+> ColdGuard एक शोध प्रोटोटाइप है, प्रमाणित चिकित्सा उपकरण नहीं। यह आपके कार्यक्रम के SOP, वैक्सीन वायल मॉनिटर (VVM) या कोल्ड चेन अधिकारी के निर्णय की जगह नहीं लेता।
+
+> [!NOTE]
+> यह पेज अंग्रेज़ी README का छोटा रूप है। CLI, REST API, Docker, सुविधाएँ, रोडमैप और योगदान (WOCS) के लिए [अंग्रेज़ी README](README.md) देखें।
+
 ## वेब ऐप चलाएँ
 
-टर्मिनल में ये कमांड चलाएँ:
+टर्मिनल में ये कमांड चलाएँ (Python 3.11 या नया चाहिए):
 
 ```bash
 git clone https://github.com/Santhosh-zeta/ColdGuard.git
 cd ColdGuard
-pip install -r requirements.txt
-PYTHONPATH=. streamlit run web_app/app.py
+pip install -e ".[web]"
+streamlit run web_app/app.py
 ```
 
 ऐप खुलने के लिए टर्मिनल में दिखाए गए लोकल URL को ब्राउज़र में खोलें।
@@ -24,7 +32,7 @@ PYTHONPATH=. streamlit run web_app/app.py
 
    ```bash
    cd mobile_app
-   npm install
+   npm ci
    npx expo start
    ```
 
@@ -39,3 +47,7 @@ ColdGuard वैक्सीन की न्यूनतम ज़रूरी 
 - **नष्ट करें (DISCARD)** — संभावना 70% या उससे कम है। वैक्सीन का उपयोग न करें।
 
 वैक्सीन का प्रकार और तापमान लॉग सही से दर्ज करें। रिपोर्ट में अनुमानित शक्ति और 90% विश्वास अंतराल भी देखें।
+
+## लाइसेंस
+
+[MIT](LICENSE)

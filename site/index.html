@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>ColdGuard · Is this vaccine still potent?</title>
+<meta name="description" content="Upload a cold-chain temperature log and get USE, INVESTIGATE or DISCARD with an honest uncertainty estimate. Open-source research prototype.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="ColdGuard · Is this vaccine still potent?">
+<meta property="og:description" content="Turn a cold-chain temperature log into USE, INVESTIGATE or DISCARD with an honest uncertainty estimate.">
+<meta property="og:image" content="/og.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e5fd8'/%3E%3Cpath d='M32 12v40M14.7 22l34.6 20M14.7 42l34.6-20' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/" aria-label="ColdGuard home">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16"/><path d="M32 12v40M14.7 22l34.6 20M14.7 42l34.6-20"/></svg>
+      <span>ColdGuard</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="/api/docs">API</a>
+      <a href="https://github.com/Santhosh-zeta/ColdGuard">GitHub</a>
+      <button id="authBtn" class="btn btn-quiet btn-sm" type="button" hidden>Sign in</button>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Vaccine cold-chain decision support</p>
+    <h1>Is this vaccine still potent?</h1>
+    <p class="lede">Upload the temperature log from a fridge, cold box or carrier. ColdGuard estimates how much potency the vaccine has lost and tells you whether to <b class="t-use">use</b>, <b class="t-inv">investigate</b> or <b class="t-dis">discard</b> it, and how sure it is.</p>
+    <ul class="facts" aria-label="At a glance">
+      <li><b>12</b><span>vaccines from India's schedule</span></li>
+      <li><b>2,000</b><span>simulations per log</span></li>
+      <li><b>0</b><span>logs kept on the server</span></li>
+    </ul>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="app">
+    <form id="form" class="panel input" novalidate aria-labelledby="inTitle">
+      <h2 id="inTitle" class="panel-title">Check a temperature log</h2>
+
+      <fieldset>
+        <legend><span class="step">1</span>Temperature log</legend>
+        <label class="drop" id="drop">
+          <input id="file" type="file" accept=".csv,text/csv">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span id="dropText"><b>Upload a CSV</b> or drop it here</span>
+          <small>Needs a <code>timestamp</code> and a <code>temperature_celsius</code> column</small>
+        </label>
+        <p class="sub">Or try an example log</p>
+        <div class="chips" id="chips" role="group" aria-label="Example logs"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="step">2</span>Vaccine</legend>
+        <div class="grid2">
+          <label class="field">Vaccine
+            <select id="vaccine" required></select>
+          </label>
+          <label class="field">Logger time zone
+            <select id="tz">
+              <option>Asia/Kolkata</option><option>UTC</option><option>Asia/Dhaka</option>
+              <option>Asia/Kathmandu</option><option>Africa/Nairobi</option><option>Europe/London</option>
+            </select>
+          </label>
+        </div>
+        <p id="vaccineInfo" class="hint"></p>
+      </fieldset>
+
+      <p id="error" class="alert" role="alert" hidden></p>
+      <button id="go" class="btn btn-primary btn-block" type="submit">
+        <span class="spin" aria-hidden="true"></span><span class="label">Check potency</span>
+      </button>
+      <p class="fine">Research prototype, not a certified medical device. Follow your programme's SOPs and your cold-chain officer's judgement.</p>
+    </form>
+
+    <section id="out" class="panel output" aria-live="polite" aria-labelledby="outTitle">
+      <h2 id="outTitle" class="sr-only">Result</h2>
+      <div id="empty" class="empty">
+        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="6" y="10" width="108" height="60" rx="10"/><path d="M18 52c10 0 12-20 22-20s12 14 22 14 12-24 22-24 10 18 18 18"/></svg>
+        <h3>Your result appears here</h3>
+        <p>Pick an example log to see how a decision looks, or upload your own.</p>
+      </div>
+      <div id="result" hidden></div>
+    </section>
+  </div>
+
+  <section id="history" class="panel history" hidden>
+    <h2 class="panel-title">Your saved checks</h2>
+    <p class="hint">Only the summary (vaccine, decision, numbers) is saved to your account, never the log itself.</p>
+    <ul id="historyList"></ul>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="howTitle">
+    <h2 id="howTitle">How ColdGuard decides</h2>
+    <ol>
+      <li><b>Reads the log</b><span>Every reading is checked for gaps, freezing and out-of-order times.</span></li>
+      <li><b>Models the damage</b><span>Heat damage follows Arrhenius kinetics for that vaccine. Freezing damage is added for freeze-sensitive vaccines.</span></li>
+      <li><b>Measures the doubt</b><span>2,000 simulated runs vary the kinetics and the sensor error to give a 90% interval.</span></li>
+      <li><b>Decides</b><span>USE when the chance of meeting the minimum potency is above 90%, DISCARD below 70%, INVESTIGATE in between.</span></li>
+    </ol>
+    <p class="hint">Full method: <a href="https://github.com/Santhosh-zeta/ColdGuard/blob/main/docs/SCIENCE.md">the science notes</a>.</p>
+  </section>
+</main>
+
+<dialog id="signin">
+  <form method="dialog" id="signinForm">
+    <h2>Sign in to keep a history</h2>
+    <p class="hint">We email you a one-time sign-in link. No password.</p>
+    <label class="field">Email <input id="email" type="email" required autocomplete="email"></label>
+    <p id="signinMsg" class="hint" role="status"></p>
+    <div class="row-end">
+      <button value="cancel" type="button" id="signinCancel" class="btn btn-quiet">Cancel</button>
+      <button id="signinSend" class="btn btn-primary" type="submit">Send link</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>ColdGuard <span id="ver"></span> · open source, MIT licence</p>
+    <p><a href="https://github.com/Santhosh-zeta/ColdGuard/blob/main/docs/USER_GUIDE.md">User guide</a> · <a href="https://github.com/Santhosh-zeta/ColdGuard/issues">Report a problem</a> · <a href="https://github.com/Santhosh-zeta/ColdGuard/blob/main/CONTRIBUTING.md">Contribute</a></p>
+  </div>
+</footer>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

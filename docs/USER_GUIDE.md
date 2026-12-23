@@ -1,120 +1,149 @@
-# ColdGuard User Guide
-**For ANMs, Cold Chain Officers, and PHC Staff**
+# ColdGuard user guide
+
+**For ANMs, cold-chain officers and PHC staff**
+
+> [!WARNING]
+> ColdGuard is a **research prototype**, not a certified medical device. Use it to support a decision, not to make one. Always follow your programme's SOPs, check the Vaccine Vial Monitor (VVM), and ask your District Cold Chain Officer when you are unsure.
 
 ---
 
-## What is ColdGuard?
+## What ColdGuard does
 
-ColdGuard is a tool that tells you whether a vaccine is still safe to use after a temperature alarm or power outage. Instead of just saying "the temperature went above 8°C — discard," ColdGuard calculates exactly how much potency the vaccine lost, and gives you a clear recommendation.
+After a temperature alarm, a power cut or a transport delay, ColdGuard reads the temperature log and estimates how much potency the vaccine has lost. It then gives one of three recommendations and explains why. Instead of "the temperature went above 8 °C, so discard", it tells you how likely it is that the vaccine is still above its minimum potency.
 
 ---
 
 ## Step 1: Open ColdGuard
 
-**Web App:**
+**Web app.** Open the address your district or IT team gave you. To run it on your own computer, see [Web app](../README.md#web-app) in the README; it then opens in your browser at `http://localhost:8501`.
+
+**Mobile app (Android).** Open the ColdGuard app. It works without internet. Tap the language button at the top to switch between English, हिन्दी, தமிழ், বাংলা, తెలుగు, ಕನ್ನಡ and ଓଡ଼ିଆ.
+
+---
+
+## Step 2: Choose the vaccine
+
+Pick the vaccine from the list:
+
+| Code | Vaccine | Damaged by freezing? |
+|------|---------|:--------------------:|
+| DPT | Diphtheria-Pertussis-Tetanus | Yes |
+| OPV | Oral Polio Vaccine | No |
+| MMR | Measles-Mumps-Rubella | No |
+| BCG | Bacillus Calmette-Guérin | No |
+| HepB | Hepatitis B | Yes |
+| IPV | Inactivated Polio Vaccine | Yes |
+| Rotavirus | Rotavirus Vaccine | No |
+| PCV | Pneumococcal Conjugate Vaccine | Yes |
+| YF | Yellow Fever Vaccine | No |
+| JE | Japanese Encephalitis Vaccine | No |
+| Typhoid | Typhoid (Vi Polysaccharide) Vaccine | Yes |
+| MenA | Meningitis A Conjugate Vaccine | Yes |
+
+If your vaccine is not in the list, ColdGuard cannot assess it yet.
+
+The web app also lets you set the **initial potency** (leave it at 100% unless you know the batch started lower) and the number of **Monte Carlo samples** (more is slightly more precise but slower; the default is fine).
+
+---
+
+## Step 3: Enter the temperature log
+
+**Option A: upload a CSV file (web app).** Export the log from your data logger as CSV and upload it. The file needs:
+
+- a time column called `timestamp` (or `time`, `datetime`), with dates like `2024-09-01 08:00:00` or Unix seconds;
+- a temperature column in °C called `temperature_celsius` (or any name containing `temp`).
+
 ```
-http://your-server/coldguard
+timestamp,temperature_celsius
+2024-09-01 08:00:00,4.2
+2024-09-01 09:00:00,4.1
+2024-09-01 10:00:00,8.1
 ```
-or run locally: `streamlit run web_app/app.py`
 
-**Mobile App:** Open the ColdGuard app on your Android phone.
+Readings must be in time order with no repeated times. Use every reading the logger has, not only the alarm period: the readings before and after matter too.
 
----
+**Option B: type the readings in.** In the web app choose **Enter readings manually**, set the start date and time, the interval between readings and how many readings you have, then type each temperature. In the mobile app tap **Add Reading** for each row and enter the time and the temperature in °C. You need at least two readings.
 
-## Step 2: Select Your Vaccine
-
-From the dropdown menu, choose the vaccine type:
-- DPT (Diphtheria-Pertussis-Tetanus)
-- OPV (Oral Polio Vaccine)
-- MMR / Measles
-- BCG
-- Hepatitis B
-- IPV (Inactivated Polio Vaccine)
-- Rotavirus
-- PCV (Pneumococcal Conjugate Vaccine)
+**Option C: scan the logger (mobile app).** Tap **Scan Logger** and point the camera at the logger's QR code. If the code carries the log, the readings are filled in for you; check them before you continue.
 
 ---
 
-## Step 3: Enter the Temperature Log
+## Step 4: Run the analysis
 
-**Option A: Upload a CSV file**
-If your cold chain logger (Berlinger Fridge-tag, etc.) can export data, download the CSV and upload it. The file must have two columns: `timestamp` and `temperature_celsius`.
-
-**Option B: Manual Entry**
-Enter each temperature reading with its date and time. Add as many rows as you have readings. Example:
-
-| Timestamp | Temperature |
-|-----------|-------------|
-| 2024-09-01 08:00 | 4.2°C |
-| 2024-09-01 14:00 | 14.3°C |
-| 2024-09-01 20:00 | 4.1°C |
+Press **Analyse vaccine potency** (web) or **Analyse Potency** (mobile). The result appears within a few seconds.
 
 ---
 
-## Step 4: Click "Analyze"
+## Step 5: Read the result
 
-ColdGuard will compute the result in 1–2 seconds.
+### The decision
 
----
+A coloured banner shows one of three recommendations. ColdGuard works out the probability that the vaccine is still at or above its minimum potency (80% for most vaccines, 67% for OPV):
 
-## Step 5: Read the Result
+| Banner | Probability | What to do |
+|--------|-------------|------------|
+| **USE** (green) | more than 90% | The vaccine very likely still has enough potency. Use it if the VVM and your SOPs also allow it. |
+| **INVESTIGATE** (amber) | between 70% and 90% | ColdGuard is not sure. Keep the vials aside and contact your District Cold Chain Officer before using them. |
+| **DISCARD** (red) | 70% or less | Potency is likely below the minimum. Do not administer. Follow your programme's discard procedure. |
 
-### The Decision Banner
+If the log has a gap of more than 24 hours with no readings, ColdGuard will not show USE, because something may have happened during the gap. You will see INVESTIGATE with a note about the gap.
 
-A large colored banner shows one of three decisions:
+### The potency estimate
 
-🟢 **USE** — The vaccine retains sufficient potency. It is safe to administer.
+You will see a percentage and a range, for example:
 
-🟡 **INVESTIGATE** — Uncertainty is high. Contact your district cold chain officer before using.
+> **Potency 99.8% (90% CI: 99.2% to 100.0%)**
 
-🔴 **DISCARD** — Estimated potency is likely below the minimum threshold. Do not administer.
+This means ColdGuard's best estimate is that the vaccine keeps 99.8% of its original potency, and it is 90% sure that the true value lies between 99.2% and 100.0%. A wide range means more uncertainty.
 
-### The Potency Estimate
+### The explanation
 
-A percentage and confidence interval are shown. For example:
-> **97.8% potency (90% confidence interval: 94–99%)**
+A short paragraph says what caused most of the loss and what to do. For the demo log in `data/raw/demo_dpt_power_outage.csv` it reads:
 
-This means: ColdGuard estimates the vaccine is at 97.8% of its original potency. We are 90% confident the true potency is between 94% and 99%.
+> *"ColdGuard estimates DPT (Diphtheria-Pertussis-Tetanus) potency at 99.8% (90% CI: 99.2–100.0%). The minimum acceptable potency for this vaccine is 80%. The primary source of degradation was: Mild elevated temperature (14.3°C for 1.0 h), accounting for 8.7% of total degradation. ... The batch may be used if no other concerns apply (check VVM status)."*
 
-### The Explanation
+### Warnings and details (web app)
 
-A plain-language sentence explains what happened. For example:
-> *"Primary heat exposure: 11.0 hours at 14.3°C caused 2% of total potency loss. Potency remains above 80% minimum with 98% confidence. This vaccine is safe to administer."*
-
-### Degradation Breakdown
-
-Expand the "Degradation Breakdown" section to see which time periods caused the most potency loss.
-
----
-
-## Freeze-Sensitive Vaccines
-
-DPT, Hepatitis B, IPV, and PCV are damaged by freezing. If the temperature log shows readings below 0°C, ColdGuard will display a **FREEZE WARNING**. Contact your supervisor if a freeze event is detected for these vaccines.
+- **Data Quality Warnings** opens automatically if there is a problem with the log, such as a gap of more than 4 hours or a reading outside −30 to 60 °C.
+- **Segment Degradation Attribution** shows which periods caused the most potency loss.
+- **WHO Mean Kinetic Temperature (MKT)** shows the single temperature that would have caused the same loss.
 
 ---
 
-## Downloading the Report
+## Freeze-sensitive vaccines
 
-Click **Download PDF Report** to save a record of the analysis. Keep this for your audit log.
-
----
-
-## Frequently Asked Questions
-
-**Q: The VVM shows a color change. Does that mean I should discard?**
-A: Not necessarily. Run ColdGuard with the full temperature log. The VVM is calibrated conservatively. ColdGuard may show the vaccine is still above the potency threshold.
-
-**Q: What if my logger has a gap in readings?**
-A: ColdGuard will warn you about unmonitored periods. This increases uncertainty but does not automatically mean the vaccine should be discarded.
-
-**Q: Can ColdGuard work without internet?**
-A: Yes. The mobile app works entirely offline. The web app also works offline when run locally.
-
-**Q: Who should I contact with questions?**
-A: Contact your District Cold Chain Officer. Show them the ColdGuard report.
+DPT, HepB, IPV, PCV, Typhoid and MenA are damaged by freezing, and freeze damage cannot be undone. If any reading is below 0 °C, ColdGuard reports a freeze event and, for these vaccines, includes freeze damage in the estimate. If the vaccine may have frozen, follow your programme's procedure (for example the shake test, if your SOP uses it) and inform your supervisor, whatever ColdGuard says.
 
 ---
 
-## Important Notice
+## Saving the result
 
-ColdGuard provides decision support based on published pharmaceutical kinetic models. It does not replace clinical judgment. In cases of doubt (INVESTIGATE result), always consult your district cold chain officer before administering vaccines.
+In the web app, press **Download PDF Report** (or **Download JSON report**) and keep the file with your cold-chain records. Each report has an **audit hash**, a code that changes if the result is altered, so a supervisor can check the report has not been edited.
+
+---
+
+## Frequently asked questions
+
+**The VVM has changed colour. Should I discard?**
+Follow your programme's VVM rules first: a VVM past its discard point means discard. ColdGuard adds information from the temperature log; it does not override the VVM.
+
+**My logger has a gap in readings. What happens?**
+ColdGuard warns about gaps longer than 4 hours. A gap makes the result less certain, and a gap longer than 24 hours prevents a USE result.
+
+**Does ColdGuard need internet?**
+The mobile app works fully offline. The web app needs a connection to the computer or server that runs it, but not to the internet.
+
+**Will I get the same answer if I run the same log again?**
+In the web app, yes: the same log gives the same result. The mobile app can differ by a fraction of a percent between runs.
+
+**Who should I contact with questions about a result?**
+Your District Cold Chain Officer. Show them the ColdGuard report.
+
+**I found a mistake in the app or a translation.**
+Please tell us through the [issue forms](https://github.com/Santhosh-zeta/ColdGuard/issues/new/choose) (do not include patient or facility details), or ask in [Discussions](https://github.com/Santhosh-zeta/ColdGuard/discussions).
+
+---
+
+## Important notice
+
+ColdGuard gives decision support based on published kinetic models and parameter ranges. Part of its validation data is synthetic, and it has not been tested in the field. It does not replace your SOPs, the VVM or the judgement of a qualified cold-chain officer. When in doubt, and always for an INVESTIGATE result, consult your District Cold Chain Officer before administering the vaccine.

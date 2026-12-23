@@ -6,8 +6,39 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+ feat/135-multi-logger-timeline
 ### Added
 - Core: `merge_logger_timelines()` reconciles multiple loggers into one auditable timeline with clock offsets, custody segments, gap and conflict reporting (#135).
+
+## [0.2.1] - 2026-12-22
+
+### Added
+- `core.utils.parse_csv_text()` parses CSV that is already in memory. The API's `/batch-analyse` and the hosted web app use it, so CSV text received over the network can never be treated as a file path (CodeQL `py/path-injection`).
+- Hosted web app for Vercel (`vercel_app.py`, `site/`), live at https://coldguard-alpha.vercel.app: a light, two-panel page where you upload a log or tap an example, and get a verdict card with a potency gauge, the chance of meeting the minimum, MKT, a 90% interval bar, a temperature chart, next steps and the reasoning, with bounded requests and optional sign-in to keep a history of analysis summaries in Supabase. See `docs/DEPLOY.md`.
+- Optional database: a `coldguard` schema for a shared Supabase project (`supabase/migrations/`), with `profiles` and `analyses` tables, row level security on both, lazy profile creation and no patient or facility fields; documented in `docs/DATABASE.md` with `.env.example`. The apps still work fully offline; history sync (#73) and the district dashboard (#75) can build on it.
+- Type hints for the core analysis API and mypy type checking in CI.
+- Tests: added Hypothesis property-based checks for physical monotonicity across Arrhenius rate, degradation, potency, Mean Kinetic Temperature (MKT), seeded Monte Carlo potency distributions, and freeze-damage retention (#68).
+- Odia (ଓଡ଼ିଆ) translation of the mobile app (`or`), added to the language toggle and the i18n tests (#66)
+- Web app redesign: a guided three-step flow (temperature log, vaccine, result) with a design system and theme (`.streamlit/config.toml`), sample logs from `data/raw/` in one click, typed readings in an editable table, a decision card with icon and word (WCAG AA colours), metric tiles (potency, 90% interval, chance above the minimum, MKT, time above 8 °C / below 2 °C), tabs for the restyled charts, segment table, data quality and next steps, and PDF / JSON / segments CSV downloads. CSV upload now uses `core.utils.parse_csv_log` with a logger time-zone choice, and a bad file gets a plain-language message with the row number instead of a traceback.
+- PDF report: decision banner, key figures, temperature chart, next steps, analysis details and a disclaimer footer.
+- Mobile: a small design system in `mobile_app/src/theme/` (colour roles, spacing, radii, typography, 48dp touch target, decision colours) with a test that checks every colour pair against WCAG 2.1 AA; palettes are structured so a dark palette can be added later
+
+### Changed
+- Mobile: refreshed UI. The input screen is three numbered steps (logger, vaccine, temperature log) with inline validation errors; the processing screen has a proper loading card and an in-screen error state with "Back to readings"; results use cards, a decision banner that always pairs colour with an icon and the word, a full-width potency bar with the 90% interval and threshold, and an SVG temperature chart that marks the >8 °C excursion zone. Previously hard-coded English texts (logger ID, QR scan and import messages, chart legends) are now translated in all 7 languages.
+
+### Fixed
+- Mobile: the JS engine now computes the probability against the vaccine's own minimum potency threshold (e.g. 67% for OPV) instead of the 0.80/0.67 buckets, and posterior percentiles and median use NumPy-style linear interpolation, matching `core/bayesian.py` (#61)
+- CSV import: a column named `temperature_celsius` is now always used for the readings; before, an earlier column whose name merely contained "temp" (for example `temp_alarm` or `attempt`) was silently analysed instead
+- CSV import: naive timestamps that cross a daylight-saving fall-back (the repeated hour, e.g. with `--tz Europe/London`) are no longer rejected as duplicates; the second occurrence is read as the later instant
+- `parse_json_log` now reads naive ISO-8601 timestamps in an explicit IANA timezone (new `tz=` argument, default `Asia/Kolkata`, as for CSV) instead of the host machine's local time
+- A timezone name too long for the filesystem now gives the usual "Unknown timezone" error (HTTP 422 on `/batch-analyse`) instead of an HTTP 500 / `OSError` that exposed the server's tzdata path
+- `run_analysis` rejects `n_mc_samples` below 2 (0 used to crash with `IndexError`, 1 gave a NaN spread), an `initial_potency` outside 0 to 1 (values above 1 were silently clipped to 100% in the posterior) and a negative or non-finite `logger_accuracy_C` (NaN gave a NaN potency) with a clear `ValueError`. NumPy scalar settings no longer change the input-derived seed; integer settings such as `initial_potency=1` now derive the same seed as `1.0`, so their unseeded results differ from 0.2.0
+- CLI: an `--output` path that cannot be written (missing folder, read-only location) is reported in one line with exit code 1 instead of a traceback, and `--samples` below 2 gives a clear error
+- API: unexpected errors in `/analyse`, `/batch-analyse` and `/export/dhis2` are logged with the exception type only, so exception text that may contain temperature-log or facility data no longer reaches server logs
+- API: `vaccine` and `tz` are limited to 64 characters and DHIS2 `org_unit` to 200, like `label`; these fields are echoed in responses and had no limit
+- API jobs: the TTL now counts from a job's last activity, so a job that runs longer than `COLDGUARD_JOB_TTL_SECONDS` is no longer purged mid-run (its results were lost and polling returned 404); `expires_at` moves forward as the job progresses and finishes
+- API jobs: if a worker process dies, the broken worker pool is replaced instead of failing every later job until the server restarts; only the items that were in flight are reported as errors
+
 
 ---
 
@@ -144,5 +175,7 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ---
 
-[Unreleased]: https://github.com/Santhosh-zeta/ColdGuard/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Santhosh-zeta/ColdGuard/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Santhosh-zeta/ColdGuard/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/Santhosh-zeta/ColdGuard/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Santhosh-zeta/ColdGuard/releases/tag/v0.1.0

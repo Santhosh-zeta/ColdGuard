@@ -25,6 +25,7 @@ from .bayesian import monte_carlo_potency_distribution, compute_posterior_summar
 from .decision import Decision, DecisionOutput, make_decision
 from .utils import (
     parse_csv_log,
+    parse_csv_text,
     parse_json_log,
     validate_temperature_log,
     detect_freeze_events,
@@ -36,7 +37,7 @@ from .timeline import merge_logger_timelines
 try:
     __version__ = _pkg_version("coldguard")
 except PackageNotFoundError:  # running from a source checkout
-    __version__ = "0.2.0"
+    __version__ = "0.2.1"
 
 __all__ = [
     "__version__",
@@ -56,6 +57,7 @@ __all__ = [
     "DecisionOutput",
     "make_decision",
     "parse_csv_log",
+    "parse_csv_text",
     "parse_json_log",
     "validate_temperature_log",
     "detect_freeze_events",

@@ -8,7 +8,6 @@ Usage:
     python -m uvicorn api.main:app --reload --port 8000
 """
 
-import io
 import logging
 import os
 import sys
@@ -28,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from api.jobs import JobManager, JobQueueFullError
 from core import __version__
 from core.export import to_dhis2_payload
-from core.utils import parse_csv_log, parse_timezone, run_analysis
+from core.utils import parse_csv_text, parse_timezone, run_analysis
 from core.vaccine_params import VACCINE_DB
 
 logger = logging.getLogger("coldguard.api")
@@ -47,7 +46,7 @@ app = FastAPI(
 # Request/Response models
 class AnalysisRequest(BaseModel):
     """Request model for POST /analyse endpoint."""
-    vaccine: str = Field(..., json_schema_extra={"example": "DPT"})
+    vaccine: str = Field(..., max_length=64, json_schema_extra={"example": "DPT"})
     timestamps: List[float] = Field(
         ...,
         max_length=MAX_READINGS,
@@ -205,14 +204,16 @@ def analyse(request: AnalysisRequest):
         return AnalysisResponse.from_analysis(result)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"Invalid analysis request: {str(e)}")
-    except Exception:
-        logger.exception("analysis failed")
+    except Exception as e:
+        # Log the exception type only: its message or traceback can carry
+        # temperature-log or facility data, which must never reach logs.
+        logger.error("analysis failed: %s", type(e).__name__)
         raise HTTPException(status_code=400, detail="Analysis failed: internal error")
 
 
 class BatchItem(BaseModel):
     """One vaccine lot in a batch request."""
-    vaccine: str = Field(..., json_schema_extra={"example": "DPT"})
+    vaccine: str = Field(..., max_length=64, json_schema_extra={"example": "DPT"})
     csv_data: str = Field(
         ...,
         max_length=MAX_CSV_CHARS,
@@ -231,6 +232,7 @@ class BatchRequest(BaseModel):
     logger_accuracy_c: float = Field(0.5, ge=0.1, le=2.0)
     tz: str = Field(
         "Asia/Kolkata",
+        max_length=64,
         description="IANA timezone used to interpret naive CSV timestamps",
     )
 
@@ -255,7 +257,7 @@ def _analyse_batch_item(index: int, item: BatchItem, req: BatchRequest) -> dict:
         return {**base, "status": "error",
                 "error": f"Unknown vaccine. Must be one of: {', '.join(VACCINE_DB)}"}
     try:
-        ts, temps = parse_csv_log(io.StringIO(item.csv_data), tz=req.tz)
+        ts, temps = parse_csv_text(item.csv_data, tz=req.tz)
         if len(ts) < 2:
             raise ValueError("At least 2 temperature readings required")
         if len(ts) > MAX_READINGS:
@@ -275,7 +277,7 @@ def _analyse_batch_item(index: int, item: BatchItem, req: BatchRequest) -> dict:
     except ValueError as e:
         return {**base, "status": "error", "error": str(e)}
     except Exception as e:
-        logger.exception("batch item %s failed", index)
+        logger.error("batch item %d failed: %s", index, type(e).__name__)
         return {**base, "status": "error", "error": f"{type(e).__name__}: item analysis failed"}
 
 
@@ -308,7 +310,9 @@ def batch_analyse(request: BatchRequest):
 
 class DHIS2ExportRequest(AnalysisRequest):
     """Analysis request plus DHIS2 reporting context."""
-    org_unit: str = Field(..., min_length=1, description="DHIS2 organisation unit UID")
+    org_unit: str = Field(
+        ..., min_length=1, max_length=200, description="DHIS2 organisation unit UID"
+    )
     period: Optional[str] = Field(None, pattern=r"^[0-9]{8}$", description="YYYYMMDD; defaults to today (UTC)")
 
 
@@ -328,8 +332,8 @@ def export_dhis2(request: DHIS2ExportRequest):
         return to_dhis2_payload(result, request.org_unit, request.period)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"Invalid export request: {str(e)}")
-    except Exception:
-        logger.exception("DHIS2 export failed")
+    except Exception as e:
+        logger.error("DHIS2 export failed: %s", type(e).__name__)
         raise HTTPException(status_code=400, detail="Export failed: internal error")
 
 

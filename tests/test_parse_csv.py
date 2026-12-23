@@ -161,3 +161,70 @@ def test_duplicate_temperature_columns_use_first(tmp_path):
     f.write_text("timestamp,temp,temperature\n0,5,99\n3600,6,99\n")
     ts, temps = parse_csv_log(f)
     assert list(temps) == [5.0, 6.0]
+
+
+@pytest.mark.parametrize("bad_tz", ["a" * 300, "Asia/" + "x" * 5000])
+def test_overlong_tz_raises_value_error_without_leaking_paths(tmp_path, bad_tz):
+    # ZoneInfo raises OSError ("File name too long") for these keys; that must
+    # surface as the usual ValueError, not an OSError naming the tzdata path.
+    path = tmp_path / "log.csv"
+    path.write_text("timestamp,temperature_celsius\n2024-01-01T00:00:00,5.0\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Unknown timezone") as excinfo:
+        parse_csv_log(path, tz=bad_tz)
+    assert "site-packages" not in str(excinfo.value)
+
+
+@pytest.mark.parametrize("header", [
+    "timestamp,temp_alarm,temperature_celsius",
+    "timestamp,attempt,temperature_celsius",
+    "timestamp,Temp Alarm,Temperature Celsius",
+])
+def test_documented_temperature_column_wins_over_earlier_temp_like_column(tmp_path, header):
+    # An earlier column whose name only contains "temp" used to be analysed
+    # instead of the real temperature column: a silent wrong answer.
+    f = tmp_path / "log.csv"
+    f.write_text(f"{header}\n0,1,5.0\n3600,0,6.0\n", encoding="utf-8")
+    _, temps = parse_csv_log(f)
+    assert list(temps) == [5.0, 6.0]
+
+
+def test_naive_timestamps_across_dst_fall_back_stay_increasing(tmp_path):
+    # Europe/London repeats 01:00-02:00 on 2026-10-25. A logger writing local
+    # wall-clock time records that hour twice; the log used to be rejected as
+    # having duplicate timestamps.
+    rows = ["00:30", "01:00", "01:30", "01:00", "01:30", "02:00"]
+    f = tmp_path / "dst.csv"
+    f.write_text(
+        "timestamp,temperature_celsius\n"
+        + "".join(f"2026-10-25T{hhmm}:00,5.0\n" for hhmm in rows),
+        encoding="utf-8",
+    )
+    ts, _ = parse_csv_log(f, tz="Europe/London")
+    assert np.all(np.diff(ts) > 0)
+    assert np.allclose(np.diff(ts), 1800.0)
+
+
+def test_genuine_duplicate_naive_timestamps_are_not_shifted(tmp_path):
+    f = tmp_path / "dup.csv"
+    f.write_text(
+        "timestamp,temperature_celsius\n2024-07-01T08:00:00,5\n2024-07-01T08:00:00,5\n",
+        encoding="utf-8",
+    )
+    ts, _ = parse_csv_log(f)
+    assert ts[0] == ts[1]
+
+
+def test_parse_csv_text_matches_parse_csv_log_and_never_reads_paths(tmp_path):
+    """CSV received over the network goes through parse_csv_text, which treats
+    its input only as CSV content, never as a file path."""
+    from core.utils import parse_csv_log, parse_csv_text
+
+    text = "\ufefftimestamp,temperature_celsius\n2024-09-01 08:00:00,4.2\n2024-09-01 09:00:00,5.1\n"
+    f = tmp_path / "log.csv"
+    f.write_text(text, encoding="utf-8")
+    ts_a, temps_a = parse_csv_text(text)
+    ts_b, temps_b = parse_csv_log(f)
+    assert list(ts_a) == list(ts_b)
+    assert list(temps_a) == list(temps_b)
+    with pytest.raises(ValueError):
+        parse_csv_text(str(f))  # a path string is just bad CSV, not a file to open

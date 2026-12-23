@@ -98,4 +98,25 @@ export default {
   // Errors
   errorGeneric: "একটি ত্রুটি হয়েছে। আবার চেষ্টা করুন।",
   errorNetwork: "নেটওয়ার্ক ত্রুটি। আপনার সংযোগ পরীক্ষা করুন।",
+
+  // Logger step, QR import, charts and navigation
+  stepLogger: "লগার (ঐচ্ছিক)",
+  scanHint: "পাঠগুলি পূরণ করতে লগারের QR কোড স্ক্যান করুন, অথবা ধাপ ৩-এ লিখুন।",
+  loggerId: "লগার আইডি",
+  loggerIdPlaceholder: "লগার আইডি লিখুন",
+  scanLogger: "লগার স্ক্যান করুন",
+  cancel: "বাতিল",
+  cameraPermissionTitle: "ক্যামেরার অনুমতি",
+  cameraPermissionMessage: "লগার স্ক্যান করতে ক্যামেরার অনুমতি প্রয়োজন। আপনি লগার আইডি নিজে হাতেও লিখতে পারেন।",
+  qrUnrecognisedTitle: "অচেনা QR কোড",
+  qrUnrecognisedMessage: "এই QR কোডটি কোনো স্বীকৃত লগার ফরম্যাটের নয়।",
+  qrInvalidTitle: "অবৈধ লগার ডেটা",
+  qrInvalidMessage: "এই QR কোডের লগার ডেটায় কিছু পাঠ অনুপস্থিত, ভুল বা ক্রমের বাইরে আছে।",
+  qrImportedTitle: "লগার ডেটা আমদানি হয়েছে",
+  qrImportedMessage: "{count}টি পাঠ আমদানি করা হয়েছে। বিশ্লেষণের আগে ভ্যাকসিনের ধরন যাচাই করুন।",
+  readingsCount: "{count}টি পাঠ",
+  timelineNormal: "স্বাভাবিক (≤8°C)",
+  timelineExcursion: "সীমা অতিক্রম (>8°C)",
+  backToReadings: "পাঠে ফিরে যান",
+  changeLanguage: "ভাষা পরিবর্তন করুন",
 };
