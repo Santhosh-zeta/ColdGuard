@@ -22,7 +22,14 @@ from .arrhenius import (
     derive_A_from_shelf_life,
 )
 from .bayesian import monte_carlo_potency_distribution, compute_posterior_summary
-from .decision import Decision, DecisionOutput, make_decision
+from .decision import (
+    AUDIT_SCHEMA_VERSION,
+    Decision,
+    DecisionOutput,
+    build_audit_record,
+    compute_audit_hash,
+    make_decision,
+)
 from .utils import (
     parse_csv_log,
     parse_csv_text,
@@ -52,8 +59,11 @@ __all__ = [
     "derive_A_from_shelf_life",
     "monte_carlo_potency_distribution",
     "compute_posterior_summary",
+    "AUDIT_SCHEMA_VERSION",
     "Decision",
     "DecisionOutput",
+    "build_audit_record",
+    "compute_audit_hash",
     "make_decision",
     "parse_csv_log",
     "parse_csv_text",

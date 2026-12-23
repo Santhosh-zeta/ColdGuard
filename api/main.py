@@ -103,7 +103,11 @@ class DecisionOutput(BaseModel):
     ci_90: tuple = Field(..., description="90% confidence interval as [lower, upper]")
     confidence: float = Field(..., description="Confidence value (0-1)")
     explanation: str = Field(..., description="Natural language explanation")
-    audit_hash: str = Field(..., description="Audit trail hash")
+    audit_hash: str = Field(..., description="SHA-256 hex digest of canonical audit_record (v2)")
+    audit_record: Optional[dict] = Field(
+        default=None,
+        description="Canonical audit v2 record covered by audit_hash",
+    )
 
 
 class AnalysisResponse(BaseModel):
@@ -135,6 +139,7 @@ class AnalysisResponse(BaseModel):
                 confidence=float(dec_out.confidence),
                 explanation=dec_out.natural_language_explanation,
                 audit_hash=dec_out.audit_hash,
+                audit_record=dec_out.audit_record,
             ),
             potency_mean_pct=dec_out.estimated_potency_pct,
             mkt_C=result["mkt_C"],
