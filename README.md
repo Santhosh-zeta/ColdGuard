@@ -12,9 +12,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e.svg)](LICENSE)
 [![Good first issues](https://img.shields.io/github/issues/Santhosh-zeta/ColdGuard/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/Santhosh-zeta/ColdGuard/labels/good%20first%20issue)
 
-[à¤¹à¤¿à¤¨à¥à¤¦à¥€](README.hi.md) Â· [User guide](docs/USER_GUIDE.md) Â· [Science](docs/SCIENCE.md) Â· [API](docs/API.md) Â· [Architecture](ARCHITECTURE.md) Â· [Contributing](CONTRIBUTING.md) Â· [Changelog](CHANGELOG.md)
+[हिन्दी](README.hi.md) · [User guide](docs/USER_GUIDE.md) · [Science](docs/SCIENCE.md) · [API](docs/API.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-**[Try it live â†’ coldguard-alpha.vercel.app](https://coldguard-alpha.vercel.app)**
+**[Try it live → coldguard-alpha.vercel.app](https://coldguard-alpha.vercel.app)**
 
 <img src="docs/images/demo-web.gif" alt="Demo: pick an example log on the hosted web app and get an INVESTIGATE decision with a potency gauge, key numbers, a 90% interval and a temperature chart" width="720"/>
 
@@ -52,15 +52,15 @@ ColdGuard turns the temperature log into a potency estimate with a credible inte
 
 ```mermaid
 flowchart TD
-    A(["Temperature log<br/>CSV Â· JSON Â· manual entry"]) --> B["Validate input<br/>ordering Â· range Â· gaps Â· freeze events"]
-    B --> C["Arrhenius integration<br/>k(T) = AÂ·exp(âˆ’Ea / RT), trapezoidal rule"]
+    A(["Temperature log<br/>CSV · JSON · manual entry"]) --> B["Validate input<br/>ordering · range · gaps · freeze events"]
+    B --> C["Arrhenius integration<br/>k(T) = A·exp(−Ea / RT), trapezoidal rule"]
     C --> D["Monte Carlo<br/>sample Ea, A and sensor noise"]
-    D --> E["Posterior<br/>mean Â· 90% interval Â· P(potency â‰¥ threshold)"]
+    D --> E["Posterior<br/>mean · 90% interval · P(potency ≥ threshold)"]
     E --> F{"Decision"}
     F -->|"P > 0.90"| G(["USE"])
-    F -->|"0.70 < P â‰¤ 0.90"| H(["INVESTIGATE"])
-    F -->|"P â‰¤ 0.70"| I(["DISCARD"])
-    E --> J["Explanation Â· segment attribution Â· SHA-256 audit hash"]
+    F -->|"0.70 < P ≤ 0.90"| H(["INVESTIGATE"])
+    F -->|"P ≤ 0.70"| I(["DISCARD"])
+    E --> J["Explanation · segment attribution · SHA-256 audit hash"]
 ```
 
 Vaccine degradation is modelled as first-order Arrhenius kinetics. For a discrete log:
@@ -91,15 +91,15 @@ coldguard --input data/raw/demo_dpt_power_outage.csv --vaccine DPT --seed 42
 Output (abridged):
 
 ```
-ColdGuard Analysis â€” DPT (Diphtheria-Pertussis-Tetanus)
+ColdGuard Analysis — DPT (Diphtheria-Pertussis-Tetanus)
 ============================================================
-âœ…  USE  â€” Vaccine retains sufficient potency. Safe to administer.
+✅  USE  — Vaccine retains sufficient potency. Safe to administer.
 
   Potency estimate : 99.8%
-  90% CI           : 99.2% â€“ 100.0%
+  90% CI           : 99.2% – 100.0%
   Confidence       : 100%
   ...
-  MKT: 11.55Â°C   Point estimate: 99.95%
+  MKT: 11.55°C   Point estimate: 99.95%
 ```
 
 More things to try (`python coldguard_cli.py` works the same as `coldguard`):
@@ -109,7 +109,6 @@ coldguard validate --input data/raw/logging_gap.csv                     # check 
 coldguard -i data/raw/extended_excursion_25c.csv -v OPV -o report.json  # full JSON report to a file
 coldguard -i data/raw/freeze_event.csv -v HepB --json                   # full JSON to stdout
 coldguard -i my_log.csv -v MMR --tz UTC --samples 1000                  # naive timestamps in UTC, faster run
-coldguard -i data/raw/demo_dpt_power_outage.csv -v DPT --fhir-output observation.json --immunization-reference Immunization/123
 coldguard --help                                                        # all flags
 ```
 
@@ -137,7 +136,6 @@ uvicorn api.main:app --reload      # interactive docs at http://127.0.0.1:8000/d
 | `POST /batch-analyse` | Analyse up to 100 CSV logs in one request, with per-item errors |
 | `POST /jobs`, `GET /jobs/{id}`, `DELETE /jobs/{id}` | Asynchronous batches of up to 5,000 logs |
 | `POST /export/dhis2` | Analyse and return a DHIS2 `dataValues` payload |
-| `POST /export/fhir` | Analyse and export a FHIR R4 Observation |
 | `GET /vaccines`, `GET /vaccines/{key}`, `GET /health` | Metadata |
 
 The API has **no authentication** and binds to `127.0.0.1` by default. Put an authenticating reverse proxy in front of it before exposing it. Full reference: [docs/API.md](docs/API.md).
@@ -181,7 +179,7 @@ print(dec.natural_language_explanation)
 ## Features
 
 - **Engine**: first-order Arrhenius integration, WHO Mean Kinetic Temperature, per-segment attribution of potency loss, a freeze-damage term for freeze-sensitive vaccines, vectorised Monte Carlo.
-- **Honest output**: a 90% credible interval and P(potency â‰¥ threshold) behind every decision, data-quality warnings, and a SHA-256 audit hash.
+- **Honest output**: a 90% credible interval and P(potency ≥ threshold) behind every decision, data-quality warnings, and a SHA-256 audit hash.
 - **Reproducible**: the seed is derived from the inputs by default and echoed in the result; pass `--seed` / `seed` to choose one.
 - **Safe on bad input**: out-of-order or duplicate timestamps are rejected, API requests are size-limited, and long unmonitored gaps block an automatic USE.
 - **Four interfaces**: CLI, Streamlit web app, FastAPI REST API (with async jobs and DHIS2 export), and an offline Android app.
@@ -192,22 +190,22 @@ print(dec.natural_language_explanation)
 <details>
 <summary>Supported vaccines</summary>
 
-| Code | Vaccine | Eâ‚ (kJ/mol) | Shelf life | Ref. temp | Min. potency | Freeze-sensitive |
+| Code | Vaccine | Eₐ (kJ/mol) | Shelf life | Ref. temp | Min. potency | Freeze-sensitive |
 |------|---------|:-----------:|:----------:|:---------:|:------------:|:----------------:|
-| DPT | Diphtheria-Pertussis-Tetanus | 83 Â± 4 | 24 months | 5 Â°C | 80% | Yes |
-| OPV | Oral Polio Vaccine | 112 Â± 6 | 6 months | 5 Â°C | 67% | No |
-| MMR | Measles-Mumps-Rubella | 108 Â± 7 | 12 months | 5 Â°C | 80% | No |
-| BCG | Bacillus Calmette-GuÃ©rin | 90 Â± 5 | 12 months | 5 Â°C | 80% | No |
-| HepB | Hepatitis B | 70 Â± 4.5 | 24 months | 5 Â°C | 80% | Yes |
-| IPV | Inactivated Polio Vaccine | 92 Â± 5.5 | 24 months | 5 Â°C | 80% | Yes |
-| Rotavirus | Rotavirus Vaccine | 100 Â± 6 | 24 months | âˆ’15 Â°C | 80% | No |
-| PCV | Pneumococcal Conjugate Vaccine | 77 Â± 4 | 24 months | 5 Â°C | 80% | Yes |
-| YF | Yellow Fever Vaccine | 110 Â± 7 | 24 months | 5 Â°C | 80% | No |
-| JE | Japanese Encephalitis Vaccine | 95 Â± 5.5 | 24 months | 5 Â°C | 80% | No |
-| Typhoid | Typhoid (Vi Polysaccharide) Vaccine | 80 Â± 4.5 | 24 months | 5 Â°C | 80% | Yes |
-| MenA | Meningitis A (MenA) Conjugate Vaccine | 85 Â± 5 | 24 months | 5 Â°C | 80% | Yes |
+| DPT | Diphtheria-Pertussis-Tetanus | 83 ± 4 | 24 months | 5 °C | 80% | Yes |
+| OPV | Oral Polio Vaccine | 112 ± 6 | 6 months | 5 °C | 67% | No |
+| MMR | Measles-Mumps-Rubella | 108 ± 7 | 12 months | 5 °C | 80% | No |
+| BCG | Bacillus Calmette-Guérin | 90 ± 5 | 12 months | 5 °C | 80% | No |
+| HepB | Hepatitis B | 70 ± 4.5 | 24 months | 5 °C | 80% | Yes |
+| IPV | Inactivated Polio Vaccine | 92 ± 5.5 | 24 months | 5 °C | 80% | Yes |
+| Rotavirus | Rotavirus Vaccine | 100 ± 6 | 24 months | −15 °C | 80% | No |
+| PCV | Pneumococcal Conjugate Vaccine | 77 ± 4 | 24 months | 5 °C | 80% | Yes |
+| YF | Yellow Fever Vaccine | 110 ± 7 | 24 months | 5 °C | 80% | No |
+| JE | Japanese Encephalitis Vaccine | 95 ± 5.5 | 24 months | 5 °C | 80% | No |
+| Typhoid | Typhoid (Vi Polysaccharide) Vaccine | 80 ± 4.5 | 24 months | 5 °C | 80% | Yes |
+| MenA | Meningitis A (MenA) Conjugate Vaccine | 85 ± 5 | 24 months | 5 °C | 80% | Yes |
 
-Eâ‚ values come from published ranges and have not yet been derived independently from primary stability data ([#20](https://github.com/Santhosh-zeta/ColdGuard/issues/20)). The Python, JSON and mobile parameter tables are kept identical by `tests/test_parameter_consistency.py`. See [docs/SCIENCE.md](docs/SCIENCE.md#7-vaccine-parameters) for sources.
+Eₐ values come from published ranges and have not yet been derived independently from primary stability data ([#20](https://github.com/Santhosh-zeta/ColdGuard/issues/20)). The Python, JSON and mobile parameter tables are kept identical by `tests/test_parameter_consistency.py`. See [docs/SCIENCE.md](docs/SCIENCE.md#7-vaccine-parameters) for sources.
 
 </details>
 
@@ -242,13 +240,13 @@ The roadmap lives in the issue tracker. The main threads are:
 
 | Theme | Issues |
 |-------|--------|
-| Scientific credibility | real validation data [#4](https://github.com/Santhosh-zeta/ColdGuard/issues/4), literature Eâ‚ [#20](https://github.com/Santhosh-zeta/ColdGuard/issues/20), posterior bias [#142](https://github.com/Santhosh-zeta/ColdGuard/issues/142), freeze dose-response [#78](https://github.com/Santhosh-zeta/ColdGuard/issues/78), calibrated cut-offs [#79](https://github.com/Santhosh-zeta/ColdGuard/issues/79), sensitivity analysis [#131](https://github.com/Santhosh-zeta/ColdGuard/issues/131) |
+| Scientific credibility | real validation data [#4](https://github.com/Santhosh-zeta/ColdGuard/issues/4), literature Eₐ [#20](https://github.com/Santhosh-zeta/ColdGuard/issues/20), posterior bias [#142](https://github.com/Santhosh-zeta/ColdGuard/issues/142), freeze dose-response [#78](https://github.com/Santhosh-zeta/ColdGuard/issues/78), calibrated cut-offs [#79](https://github.com/Santhosh-zeta/ColdGuard/issues/79), sensitivity analysis [#131](https://github.com/Santhosh-zeta/ColdGuard/issues/131) |
 | Field data in | logger import adapters [#69](https://github.com/Santhosh-zeta/ColdGuard/issues/69), gap policy [#72](https://github.com/Santhosh-zeta/ColdGuard/issues/72), Fahrenheit detection [#58](https://github.com/Santhosh-zeta/ColdGuard/issues/58), multi-logger timelines [#135](https://github.com/Santhosh-zeta/ColdGuard/issues/135) |
 | Results out | tamper-evident audit record [#71](https://github.com/Santhosh-zeta/ColdGuard/issues/71), FHIR export [#82](https://github.com/Santhosh-zeta/ColdGuard/issues/82), district dashboard [#75](https://github.com/Santhosh-zeta/ColdGuard/issues/75), share via WhatsApp / SMS [#90](https://github.com/Santhosh-zeta/ColdGuard/issues/90) |
 | Reach | browser-only PWA [#74](https://github.com/Santhosh-zeta/ColdGuard/issues/74), accessibility [#89](https://github.com/Santhosh-zeta/ColdGuard/issues/89), more languages [#66](https://github.com/Santhosh-zeta/ColdGuard/issues/66), Hindi review [#65](https://github.com/Santhosh-zeta/ColdGuard/issues/65) |
 | Engineering | Python/JS parity [#70](https://github.com/Santhosh-zeta/ColdGuard/issues/70), API auth and rate limits [#76](https://github.com/Santhosh-zeta/ColdGuard/issues/76), PyPI release [#98](https://github.com/Santhosh-zeta/ColdGuard/issues/98), production deployment [#133](https://github.com/Santhosh-zeta/ColdGuard/issues/133) |
 
-Browse by label: [level 1](https://github.com/Santhosh-zeta/ColdGuard/labels/level%201) Â· [level 2](https://github.com/Santhosh-zeta/ColdGuard/labels/level%202) Â· [level 3](https://github.com/Santhosh-zeta/ColdGuard/labels/level%203) Â· [scientific](https://github.com/Santhosh-zeta/ColdGuard/labels/scientific) Â· [i18n](https://github.com/Santhosh-zeta/ColdGuard/labels/i18n) Â· [help wanted](https://github.com/Santhosh-zeta/ColdGuard/labels/help%20wanted). Release history is in [CHANGELOG.md](CHANGELOG.md).
+Browse by label: [level 1](https://github.com/Santhosh-zeta/ColdGuard/labels/level%201) · [level 2](https://github.com/Santhosh-zeta/ColdGuard/labels/level%202) · [level 3](https://github.com/Santhosh-zeta/ColdGuard/labels/level%203) · [scientific](https://github.com/Santhosh-zeta/ColdGuard/labels/scientific) · [i18n](https://github.com/Santhosh-zeta/ColdGuard/labels/i18n) · [help wanted](https://github.com/Santhosh-zeta/ColdGuard/labels/help%20wanted). Release history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing (WOCS 2026)
 
@@ -274,7 +272,7 @@ The full path from fork to merged PR, including the exact checks CI runs, is in 
 
 | Source | Used for |
 |--------|----------|
-| WHO/GPV/98.07, Galazka A et al., *Thermostability of Vaccines*, 1998 | Eâ‚ values, stability data |
+| WHO/GPV/98.07, Galazka A et al., *Thermostability of Vaccines*, 1998 | Eₐ values, stability data |
 | WHO/IVB/06.10, *Temperature Sensitivity of Vaccines*, 2006 | MKT method, VVM specifications |
 | ICH Q1E, *Evaluation of Stability Data*, 2003 | Arrhenius stability framework |
 | Matthias DM et al., *Vaccine* 25(20), 2007 | Prevalence of freezing in the cold chain |
