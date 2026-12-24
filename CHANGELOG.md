@@ -6,6 +6,11 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+- Tamper-evident audit record v2 (`AUDIT_SCHEMA_VERSION = 2`, `build_audit_record`, `compute_audit_hash`) binding engine version, vaccine key + parameter digest, little-endian float64 input array digests, `n_mc_samples`, `seed`, `logger_accuracy_C`, `initial_potency`, decision, and rounded posterior summary (#71).
+- `coldguard verify report.json [--input log.csv]` CLI subcommand to check the canonical v2 audit hash and optionally re-run the analysis to detect input/parameter tampering.
+- API `DecisionOutput` now returns `audit_record` alongside `audit_hash`.
+
 ## [0.2.1] - 2026-12-22
 
 ### Added

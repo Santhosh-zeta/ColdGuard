@@ -179,7 +179,7 @@ print(dec.natural_language_explanation)
 ## Features
 
 - **Engine**: first-order Arrhenius integration, WHO Mean Kinetic Temperature, per-segment attribution of potency loss, a freeze-damage term for freeze-sensitive vaccines, vectorised Monte Carlo.
-- **Honest output**: a 90% credible interval and P(potency ≥ threshold) behind every decision, data-quality warnings, and a SHA-256 audit hash.
+- **Honest output**: a 90% credible interval and P(potency ≥ threshold) behind every decision, data-quality warnings, and a canonical v2 SHA-256 audit record/hash (`coldguard verify report.json`) proving integrity and reproducibility (not authenticity unless externally signed).
 - **Reproducible**: the seed is derived from the inputs by default and echoed in the result; pass `--seed` / `seed` to choose one.
 - **Safe on bad input**: out-of-order or duplicate timestamps are rejected, API requests are size-limited, and long unmonitored gaps block an automatic USE.
 - **Four interfaces**: CLI, Streamlit web app, FastAPI REST API (with async jobs and DHIS2 export), and an offline Android app.

@@ -14,7 +14,7 @@ import os
 import sys
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional, Tuple
 
 # Allow running from repo root without installing the package
 sys.path.insert(0, str(Path(__file__).parent))
@@ -27,7 +27,7 @@ from core.utils import (
     run_analysis,
     validate_temperature_log,
 )
-from core.decision import Decision
+from core.decision import AUDIT_SCHEMA_VERSION, Decision, compute_audit_hash
 from core.vaccine_params import VACCINE_DB
 
 
@@ -153,9 +153,122 @@ def validate_log(timestamps: Any, temperatures: Any) -> Dict[str, Any]:
     }
 
 
+def verify_report(
+    report_path: str,
+    *,
+    input_csv: Optional[str] = None,
+    tz: str = "Asia/Kolkata",
+) -> Tuple[bool, str]:
+    """Verify a JSON report's v2 audit hash, optionally re-running from CSV."""
+    path = Path(report_path)
+    if not path.exists():
+        return False, f"Error: report file not found: {report_path}"
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return False, f"Error: cannot read JSON report {report_path}: {exc}"
+
+    if not isinstance(report, dict):
+        return False, "Error: report JSON must be an object."
+
+    dec = report.get("decision_output")
+    if isinstance(dec, dict):
+        stored_hash = dec.get("audit_hash")
+        stored_record = dec.get("audit_record")
+    else:
+        stored_hash = report.get("audit_hash")
+        stored_record = report.get("audit_record")
+
+    if not isinstance(stored_hash, str) or not stored_hash:
+        return False, "Verification failed: missing audit_hash in report."
+    if not isinstance(stored_record, dict) or not stored_record:
+        return False, "Verification failed: missing canonical audit_record (v2) in report."
+    if stored_record.get("schema_version") != AUDIT_SCHEMA_VERSION:
+        return (
+            False,
+            f"Verification failed: unsupported audit schema_version {stored_record.get('schema_version')!r} "
+            f"(expected {AUDIT_SCHEMA_VERSION}).",
+        )
+
+    try:
+        recomputed_hash = compute_audit_hash(stored_record)
+    except (TypeError, ValueError) as exc:
+        return False, f"Verification failed: invalid audit_record ({exc})."
+
+    if recomputed_hash != stored_hash:
+        return (
+            False,
+            f"Verification failed: audit_hash mismatch "
+            f"(stored {stored_hash}, recomputed {recomputed_hash}).",
+        )
+
+    if input_csv is None:
+        return True, f"VERIFIED: audit_record matches audit_hash ({stored_hash[:16]}…)."
+
+    vaccine_key = stored_record.get("vaccine_key") or report.get("vaccine_type")
+    if vaccine_key not in VACCINE_DB:
+        return False, f"Verification failed: unknown vaccine_key {vaccine_key!r}."
+    n_samples = stored_record.get("n_mc_samples")
+    logger_acc = stored_record.get("logger_accuracy_C")
+    init_pot = stored_record.get("initial_potency")
+    seed = stored_record.get("seed")
+    if n_samples is None or logger_acc is None or init_pot is None:
+        return False, "Verification failed: audit_record is missing analysis parameters required to re-run."
+
+    csv_path = Path(input_csv)
+    if not csv_path.exists():
+        return False, f"Error: input CSV not found: {input_csv}"
+    try:
+        timestamps, temperatures = parse_csv_log(str(csv_path), tz=tz)
+        fresh = run_analysis(
+            vaccine_type=vaccine_key,
+            timestamps=timestamps,
+            temperatures_C=temperatures,
+            initial_potency=float(init_pot),
+            n_mc_samples=int(n_samples),
+            logger_accuracy_C=float(logger_acc),
+            seed=int(seed) if seed is not None else None,
+        )
+    except Exception as exc:
+        return False, f"Verification failed while re-running analysis: {exc}"
+
+    fresh_dec = fresh["decision_output"]
+    fresh_record = fresh_dec.audit_record
+    mismatches = [
+        key
+        for key in sorted(set(stored_record) | set(fresh_record))
+        if stored_record.get(key) != fresh_record.get(key)
+    ]
+    if fresh_dec.audit_hash != stored_hash or mismatches:
+        fields = ", ".join(mismatches) if mismatches else "audit_hash"
+        return (
+            False,
+            f"Verification failed: re-run mismatch on {fields} "
+            f"(stored {stored_hash}, re-run {fresh_dec.audit_hash}).",
+        )
+    return True, f"VERIFIED: re-run matches audit_hash ({stored_hash[:16]}…)."
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+
+    argv = sys.argv[1:]
+    if argv and argv[0] == "verify":
+        vparser = argparse.ArgumentParser(
+            prog="coldguard verify",
+            description="Verify a ColdGuard JSON report's SHA-256 v2 audit hash.",
+        )
+        vparser.add_argument("report", help="Path to the JSON report to verify")
+        vparser.add_argument("--input", "-i", dest="input_csv", default=None,
+                             help="Optional CSV log to re-run and compare against the report")
+        vparser.add_argument("--tz", default="Asia/Kolkata", metavar="ZONE",
+                             help="IANA timezone for naive timestamps in CSV logs (default: Asia/Kolkata)")
+        vargs = vparser.parse_args(argv[1:])
+        ok, message = verify_report(vargs.report, input_csv=vargs.input_csv, tz=vargs.tz)
+        stream = sys.stdout if ok else sys.stderr
+        print(message, file=stream)
+        sys.exit(0 if ok else 1)
 
     parser = argparse.ArgumentParser(
         description="ColdGuard: Kinetic-Bayesian Vaccine Potency Estimator",
@@ -186,7 +299,6 @@ def main():
     parser.add_argument("--validate-only", "--validate", dest="validate_only", action="store_true",
                         help="Validate the input CSV and report data-quality findings without running the analysis")
 
-    argv = sys.argv[1:]
     if argv and argv[0] == "validate":
         argv = ["--validate-only", *argv[1:]]
     args = parser.parse_args(argv)

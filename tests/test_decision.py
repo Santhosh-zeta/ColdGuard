@@ -139,7 +139,16 @@ def test_thermal_only_explanation_is_unchanged(filename):
     timestamps, temperatures = parse_csv_log(path)
     result = run_analysis("DPT", timestamps, temperatures, n_mc_samples=500, seed=143)
     legacy_output = make_decision(
-        result["posterior_summary"], VACCINE_DB["DPT"], result["segment_attribution"]
+        result["posterior_summary"],
+        VACCINE_DB["DPT"],
+        result["segment_attribution"],
+        vaccine_type="DPT",
+        timestamps=timestamps,
+        temperatures_C=temperatures,
+        n_mc_samples=500,
+        seed=143,
+        logger_accuracy_C=0.5,
+        initial_potency=1.0,
     )
 
     assert not result["freeze_events"]
@@ -151,7 +160,16 @@ def test_heat_dominated_log_keeps_thermal_cause_despite_freeze_event():
     temperatures = np.array([60, 60, -1], dtype=float)
     result = run_analysis("DPT", timestamps, temperatures, n_mc_samples=500, seed=143)
     legacy_output = make_decision(
-        result["posterior_summary"], VACCINE_DB["DPT"], result["segment_attribution"]
+        result["posterior_summary"],
+        VACCINE_DB["DPT"],
+        result["segment_attribution"],
+        vaccine_type="DPT",
+        timestamps=timestamps,
+        temperatures_C=temperatures,
+        n_mc_samples=500,
+        seed=143,
+        logger_accuracy_C=0.5,
+        initial_potency=1.0,
     )
 
     assert result["freeze_events"]
@@ -165,7 +183,16 @@ def test_freeze_insensitive_vaccine_keeps_thermal_explanation():
     timestamps, temperatures = parse_csv_log(path)
     result = run_analysis("OPV", timestamps, temperatures, n_mc_samples=500, seed=143)
     legacy_output = make_decision(
-        result["posterior_summary"], VACCINE_DB["OPV"], result["segment_attribution"]
+        result["posterior_summary"],
+        VACCINE_DB["OPV"],
+        result["segment_attribution"],
+        vaccine_type="OPV",
+        timestamps=timestamps,
+        temperatures_C=temperatures,
+        n_mc_samples=500,
+        seed=143,
+        logger_accuracy_C=0.5,
+        initial_potency=1.0,
     )
 
     assert result["freeze_events"]

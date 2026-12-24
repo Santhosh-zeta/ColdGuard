@@ -12,7 +12,7 @@
 ColdGuard is a decision support tool for vaccine cold chain management. Security is important here for two reasons:
 
 1. **Data integrity** — Temperature logs and analysis results feed into vaccine discard/use decisions. Tampered inputs or outputs could affect patient safety.
-2. **Audit trail** — ColdGuard generates SHA-256 audit hashes for each analysis. Any vulnerability that allows hash collision or spoofing is a serious issue.
+2. **Audit trail** — ColdGuard generates a canonical v2 SHA-256 audit record and hash (`audit_record` + `audit_hash`) binding schema version, engine version, vaccine key + parameter digest, SHA-256 digests of the little-endian float64 input arrays, `n_mc_samples`, `seed`, `logger_accuracy_C`, `initial_potency`, decision, and rounded posterior summary. The hash proves **integrity and reproducibility** against matching inputs/parameters — **not cryptographic authenticity or origin** unless signed externally. Any vulnerability that allows hash collision or spoofing is a serious issue.
 
 ## Reporting a Vulnerability
 

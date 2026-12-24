@@ -531,6 +531,13 @@ def run_analysis(
         freeze_events=freeze_events,
         freeze_damage_retention=freeze_retention,
         logging_gaps=logging_gaps,
+        vaccine_type=vaccine_type,
+        timestamps=ts,
+        temperatures_C=tc,
+        n_mc_samples=n_mc_samples,
+        seed=seed,
+        logger_accuracy_C=logger_accuracy_C,
+        initial_potency=initial_potency,
     )
 
     return {
