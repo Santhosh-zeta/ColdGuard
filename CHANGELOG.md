@@ -6,6 +6,9 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Fixed
+- CSV import now converts Fahrenheit readings to Celsius and warns once per file (#58).
+
 ## [0.2.1] - 2026-12-22
 
 ### Added

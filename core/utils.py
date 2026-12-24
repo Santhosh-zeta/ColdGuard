@@ -8,6 +8,7 @@ import hashlib
 import io
 import math
 import operator
+import warnings
 from pathlib import Path
 from typing import IO, Any, Dict, List, Optional, Tuple, TypedDict, Union
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -117,6 +118,9 @@ def parse_csv_log(
 
     Expected columns: ``timestamp`` (ISO-8601 or Unix) and a temperature column
     (``temperature_celsius``, or any column name containing ``temp``).
+    If the selected header indicates Fahrenheit (e.g. ``temp_f``, ``Temp (F)``,
+    ``temperature_degF``, ``temperature_fahrenheit`` or a header containing ``°F``),
+    readings are converted to Celsius with one UserWarning per file.
 
     Parameters
     ----------
@@ -178,6 +182,14 @@ def parse_csv_text(
         if str(col).strip().lower().replace(" ", "_").replace("-", "_") == "temperature_celsius":
             col_map[col] = "temperature_celsius"
             break
+
+    fahrenheit_names = (
+        "temp_f",
+        "temperature_f",
+        "temp_fahrenheit",
+        "temperature_fahrenheit",
+    )
+    fahrenheit = False
     for col in df.columns:
         if col in col_map:
             continue
@@ -185,9 +197,14 @@ def parse_csv_text(
         if low in ("timestamp", "ts", "time", "datetime"):
             if "timestamp" not in col_map.values():
                 col_map[col] = "timestamp"
-        elif "temp" in low or low in ("t_c", "tc"):
+        elif "temp" in low or low in ("t_c", "tc") or "°f" in low:
             if "temperature_celsius" not in col_map.values():
                 col_map[col] = "temperature_celsius"
+                fahrenheit = (
+                    low in fahrenheit_names
+                    or "°f" in low
+                    or low.endswith(("(f)", "degf"))
+                )
     # Keep only the first match for each role so duplicate columns cannot
     # turn df["timestamp"] into a DataFrame.
     mapped = set(col_map)
@@ -238,6 +255,12 @@ def parse_csv_text(
                 "is not a number"
             )
         temperatures_C = np.asarray(numeric, dtype=float)
+
+    if fahrenheit:
+        temperatures_C = (temperatures_C - 32.0) * 5.0 / 9.0
+        warnings.warn(
+            "Converted CSV temperatures from Fahrenheit to Celsius.", stacklevel=2
+        )
     return timestamps, temperatures_C
 
 
