@@ -6,6 +6,10 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+ feat/135-multi-logger-timeline
+### Added
+- Core: `merge_logger_timelines()` reconciles multiple loggers into one auditable timeline with clock offsets, custody segments, gap and conflict reporting (#135).
+
 ## [0.2.1] - 2026-12-22
 
 ### Added
@@ -34,6 +38,7 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 - API: `vaccine` and `tz` are limited to 64 characters and DHIS2 `org_unit` to 200, like `label`; these fields are echoed in responses and had no limit
 - API jobs: the TTL now counts from a job's last activity, so a job that runs longer than `COLDGUARD_JOB_TTL_SECONDS` is no longer purged mid-run (its results were lost and polling returned 404); `expires_at` moves forward as the job progresses and finishes
 - API jobs: if a worker process dies, the broken worker pool is replaced instead of failing every later job until the server restarts; only the items that were in flight are reported as errors
+
 
 ---
 

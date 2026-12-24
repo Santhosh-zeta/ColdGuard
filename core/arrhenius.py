@@ -254,7 +254,8 @@ def compute_freeze_damage_fraction(
     vaccine_params : VaccineParams
         Must have ``freeze_sensitive`` attribute.
     freeze_threshold_C : float
-        Temperature below which freeze damage is accumulated. Default ``FREEZE_THRESHOLD_C`` (0.0°C).
+        Temperature below which freeze damage is accumulated.
+        Default ``FREEZE_THRESHOLD_C`` (0.0°C).
 
     Returns
     -------
