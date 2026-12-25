@@ -6,6 +6,9 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+- Tests: regression test reproducing the USP <1160> published Mean Kinetic Temperature (MKT) worked example (11 months at 25 °C, 1 month at 28 °C, ΔH = 83.144 kJ/mol → 25.29 °C) (#108).
+
 ## [0.2.1] - 2026-12-22
 
 ### Added

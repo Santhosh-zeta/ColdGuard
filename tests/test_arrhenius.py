@@ -127,3 +127,24 @@ def test_segment_attribution_sums_to_total(dpt):
     segs = compute_segment_attribution(ts, temps, dpt.Ea_mean, dpt.A)
     total_frac = sum(s["degradation_fraction"] for s in segs)
     assert abs(total_frac - 1.0) < 0.001
+
+
+def test_mkt_matches_usp_1160_published_worked_example():
+    """Reproduce USP 37 <1160> Example 3, an independently published MKT.
+
+    Source: United States Pharmacopeia, USP 37-NF 32, General Chapter
+    <1160> "Pharmaceutical Stability", worked Example 3: a product held
+    for 11 months at a mean temperature of 25 °C and 1 month at 28 °C
+    (monthly means, equally weighted). With the chapter's conventional
+    heat of activation ΔH = 83.144 kJ/mol, USP reports a mean kinetic
+    temperature of 25.29 °C (arithmetic mean 25.25 °C).
+
+    Our default Ea for MKT differs from the pharmacopeial convention, so
+    it is passed explicitly here, as the issue asks. The result must
+    match USP's figure within its stated rounding (two decimals).
+    """
+    monthly_means_C = np.array([25.0] * 11 + [28.0])
+    mkt = compute_mkt(monthly_means_C, Ea=83_144)  # ΔH = 83.144 kJ/mol
+    assert mkt == pytest.approx(25.29, abs=0.005)
+    # MKT weights the warm month more than the arithmetic mean does.
+    assert mkt > float(np.mean(monthly_means_C))
