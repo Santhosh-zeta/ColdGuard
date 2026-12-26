@@ -445,3 +445,73 @@ def test_overlong_vaccine_rejected(client):
         "n_mc_samples": 100,
     })
     assert r.status_code == 422
+
+
+def test_export_fhir_endpoint(client):
+    body = {
+        "vaccine": "DPT",
+        "timestamps": [1694592000, 1694595600, 1694599200],
+        "temperatures_c": [5.0, 5.5, 5.0],
+        "n_mc_samples": 100,
+        "immunization_reference": "Immunization/123",
+    }
+
+    response = client.post("/export/fhir", json=body)
+
+    assert response.status_code == 200
+
+    observation = response.json()
+
+    assert observation["resourceType"] == "Observation"
+    assert observation["status"] == "final"
+    assert observation["effectiveDateTime"] == "2023-09-13T10:00:00Z"
+    assert observation["focus"] == [
+        {"reference": "Immunization/123"}
+    ]
+    assert len(observation["component"]) == 3
+    assert observation["identifier"][0]["value"]
+
+
+def test_export_fhir_without_immunization_reference(client):
+    body = {
+        "vaccine": "DPT",
+        "timestamps": [1694592000, 1694595600],
+        "temperatures_c": [5.0, 5.5],
+        "n_mc_samples": 100,
+    }
+
+    response = client.post("/export/fhir", json=body)
+
+    assert response.status_code == 200
+    observation = response.json()
+
+    assert observation["resourceType"] == "Observation"
+    assert "focus" not in observation
+    assert observation["effectiveDateTime"].endswith("Z")
+
+
+def test_export_fhir_rejects_blank_immunization_reference(client):
+    body = {
+        "vaccine": "DPT",
+        "timestamps": [1694592000, 1694595600],
+        "temperatures_c": [5.0, 5.5],
+        "n_mc_samples": 100,
+        "immunization_reference": "   ",
+    }
+
+    response = client.post("/export/fhir", json=body)
+
+    assert response.status_code == 422
+
+
+def test_export_fhir_rejects_non_increasing_timestamps(client):
+    body = {
+        "vaccine": "DPT",
+        "timestamps": [1694595600, 1694592000],
+        "temperatures_c": [5.0, 5.5],
+        "n_mc_samples": 100,
+    }
+
+    response = client.post("/export/fhir", json=body)
+
+    assert response.status_code == 422

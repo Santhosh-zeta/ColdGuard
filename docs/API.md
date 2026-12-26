@@ -59,6 +59,7 @@ curl http://localhost:8000/health
 | `POST` | `/analyse` | Analyse a temperature log and return potency and a decision |
 | `POST` | `/batch-analyse` | Analyse up to 100 CSV logs in one request; see [`POST /batch-analyse`](#post-batch-analyse) |
 | `POST` | `/export/dhis2` | Analyse a log and return a DHIS2 `dataValues` payload; see [`POST /export/dhis2`](#post-exportdhis2) |
+| `POST` | `/export/fhir` | Export an analysis result as a FHIR R4 Observation resource |
 | `POST` | `/jobs` | Submit up to 5,000 CSV logs for asynchronous analysis; see [Async batch jobs](#async-batch-jobs-rest-api) |
 | `GET` | `/jobs/{job_id}` | Poll an async job's progress and results |
 | `DELETE` | `/jobs/{job_id}` | Cancel an async job |
@@ -387,6 +388,59 @@ curl -X POST http://localhost:8000/export/dhis2 \
 
 The response above is abbreviated; it has one entry for each of the six data elements.
 
+## `POST /export/fhir`
+
+Runs a vaccine cold-chain analysis and returns the result as a FHIR R4 `Observation` resource.
+
+The request accepts the same analysis fields as `POST /analyse`, plus the optional `immunization_reference` field.
+
+**Additional request field:**
+
+| Field | Type | Required | Constraints | Description |
+|-------|------|----------|-------------|-------------|
+| `immunization_reference` | string | no | Must match `Immunization/{id}`. The ID must contain 1-64 letters, digits, hyphens, or periods. | Optional reference copied unchanged into `Observation.focus`. |
+
+**Example request:**
+
+```bash
+curl -X POST http://localhost:8000/export/fhir \
+  -H "Content-Type: application/json" \
+  -d '{
+    "vaccine": "DPT",
+    "timestamps": [1694592000, 1694595600, 1694599200],
+    "temperatures_c": [5.0, 6.0, 4.5],
+    "n_mc_samples": 1000,
+    "immunization_reference": "Immunization/123"
+  }'
+```
+
+**Example response (abbreviated):**
+
+```json
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "focus": [
+    {
+      "reference": "Immunization/123"
+    }
+  ]
+}
+```
+
+The `immunization_reference` field is optional. When supplied, it is validated and copied unchanged into `Observation.focus`.
+
+No Patient or facility resources or identifiers are created or included by this export.
+
+The same conversion is available in Python through `core.export.to_fhir_observation(result, immunization_reference=None, effective_timestamp=None)`.
+
+**Errors:**
+
+| Status | When |
+|--------|------|
+| `422 Unprocessable Entity` | A request field is missing, has the wrong type, or violates a validation constraint, including an invalid `immunization_reference`. |
+| `400 Bad Request` | The analysis or FHIR export fails. |
+
 ---
 
 # Python API (`core/`)
@@ -440,19 +494,9 @@ Raises `ValueError` for an unknown vaccine, mismatched lengths, fewer than 2 rea
 
 ### `core.decision.make_decision`
 
-`make_decision(posterior_summary, vaccine_params, segment_attribution, *,
-freeze_events=None, freeze_damage_retention=1.0)` accepts optional freeze
-context for its primary-cause explanation. `run_analysis` supplies this context
-automatically. Existing three-argument callers retain the thermal-segment explanation.
+`make_decision(posterior_summary, vaccine_params, segment_attribution, *, freeze_events=None, freeze_damage_retention=1.0)` accepts optional freeze context for its primary-cause explanation. `run_analysis` supplies this context automatically. Existing three-argument callers retain the thermal-segment explanation.
 
-For freeze-sensitive vaccines, freeze exposure is named when its modeled loss
-(`1 - freeze_damage_retention`) exceeds the total thermal loss
-(`1 - exp(-sum(segment degradation_contribution))`). The text reports the minimum
-observed freeze temperature, the elapsed intervals used by the freeze model
-(an interval counts if either endpoint is below 0°C), and the freeze-only potency
-loss percentage. Otherwise, the existing thermal explanation is used. This changes
-explanatory text only; potency estimates, decision thresholds, and audit hashes
-are unchanged.
+For freeze-sensitive vaccines, freeze exposure is named when its modeled loss (`1 - freeze_damage_retention`) exceeds the total thermal loss (`1 - exp(-sum(segment degradation_contribution))`). The text reports the minimum observed freeze temperature, the elapsed intervals used by the freeze model (an interval counts if either endpoint is below 0°C), and the freeze-only potency loss percentage. Otherwise, the existing thermal explanation is used. This changes explanatory text only; potency estimates, decision thresholds, and audit hashes are unchanged.
 
 ---
 
@@ -561,15 +605,18 @@ Returns a list of warning strings for: fewer than 2 readings, timestamps that ar
 ## Low-level functions
 
 ### `arrhenius_k(T_kelvin, Ea, A) -> float`
+
 Compute rate constant at temperature T_kelvin [K].
 
 ### `integrate_degradation(timestamps, temperatures_C, Ea, A) -> float`
+
 Compute cumulative degradation integral using trapezoidal rule. Returns D such that `P = exp(-D)`.
 
 ### `compute_mkt(temperatures_C, Ea=83000, timestamps=None) -> float`
 Compute WHO Mean Kinetic Temperature in °C. Pass `timestamps` to weight each reading by time, which matters for irregular logging intervals; `run_analysis` does.
 
 ### `derive_A_from_shelf_life(shelf_life_hours, T_ref_C, min_potency, Ea) -> float`
+
 Derive pre-exponential A from labeled shelf-life specification.
 
 ### `monte_carlo_potency_distribution(timestamps, temperatures_C, vaccine_params, n_samples=5000, initial_potency=1.0, logger_accuracy_C=0.5, rng=None) -> np.ndarray`

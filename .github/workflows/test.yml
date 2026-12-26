@@ -92,3 +92,27 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
       - run: npx jest --ci --passWithNoTests
+
+  fhir-r4-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.11"
+
+      - name: Install FHIR R4 test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[fhir-r4-test]"
+
+      - name: Verify FHIR R4 dependency
+        run: python -c "import fhir.resources.observation"
+
+      - name: Validate FHIR R4 Observation
+        run: |
+          PYTHONPATH=. python -m pytest tests/test_export.py -v -k validates_against_r4_model --tb=short

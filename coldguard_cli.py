@@ -20,6 +20,7 @@ from typing import Any, Dict
 sys.path.insert(0, str(Path(__file__).parent))
 
 from core import __version__
+from core.export import to_fhir_observation
 from core.utils import (
     detect_freeze_events,
     detect_logging_gaps,
@@ -179,6 +180,10 @@ def main():
                         help="IANA timezone for naive timestamps in CSV logs (default: Asia/Kolkata)")
     parser.add_argument("--output", "-o", metavar="FILE",
                         help="Write full JSON result to FILE instead of stdout summary")
+    parser.add_argument("--fhir-output", metavar="FILE",
+                        help="Write a FHIR R4 Observation JSON resource to FILE")
+    parser.add_argument("--immunization-reference", metavar="REF",
+                        help="Optional caller-supplied reference copied into Observation.focus")
     parser.add_argument("--json", action="store_true",
                         help="Print full JSON result to stdout")
     parser.add_argument("--no-color", action="store_true",
@@ -190,6 +195,13 @@ def main():
     if argv and argv[0] == "validate":
         argv = ["--validate-only", *argv[1:]]
     args = parser.parse_args(argv)
+
+    if args.immunization_reference is not None and not args.fhir_output:
+        parser.error("--immunization-reference requires --fhir-output")
+    if args.validate_only and (args.fhir_output or args.immunization_reference):
+        parser.error("FHIR export cannot be used with --validate-only")
+    if args.fhir_output and args.output and Path(args.fhir_output).resolve() == Path(args.output).resolve():
+        parser.error("--fhir-output and --output must use different files")
 
     if not args.validate_only and not args.vaccine:
         parser.error("the following arguments are required: --vaccine/-v")
@@ -306,6 +318,22 @@ def main():
         sys.exit(1)
 
     dec_out = result["decision_output"]
+
+    if args.fhir_output:
+        try:
+            observation = to_fhir_observation(
+                result,
+                immunization_reference=args.immunization_reference,
+                effective_timestamp=float(timestamps[-1]),
+            )
+            Path(args.fhir_output).write_text(
+                json.dumps(observation, indent=2),
+                encoding="utf-8",
+            )
+        except (ValueError, OSError) as exc:
+            print(f"Error writing FHIR export: {exc}", file=sys.stderr)
+            sys.exit(1)
+        print(f"FHIR Observation written to {args.fhir_output}", file=sys.stderr)
 
     if args.json or args.output:
         # Serialize the result (convert non-JSON-native types)

@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from api.jobs import JobManager, JobQueueFullError
 from core import __version__
-from core.export import to_dhis2_payload
+from core.export import to_dhis2_payload, to_fhir_observation
 from core.utils import parse_csv_text, parse_timezone, run_analysis
 from core.vaccine_params import VACCINE_DB
 
@@ -335,6 +335,47 @@ def export_dhis2(request: DHIS2ExportRequest):
     except Exception as e:
         logger.error("DHIS2 export failed: %s", type(e).__name__)
         raise HTTPException(status_code=400, detail="Export failed: internal error")
+
+
+class FHIRExportRequest(AnalysisRequest):
+    """Analysis request plus an optional caller-supplied immunization reference."""
+
+    immunization_reference: Optional[str] = Field(
+        None,
+        max_length=200,
+        pattern=r"^Immunization/[A-Za-z0-9\-.]{1,64}$",
+        description="Optional FHIR Immunization reference copied unchanged into Observation.focus",
+    )
+
+@app.post("/export/fhir", tags=["integrations"])
+def export_fhir(request: FHIRExportRequest):
+    """Run an analysis and return a FHIR R4 Observation."""
+    try:
+        result = run_analysis(
+            vaccine_type=request.vaccine,
+            timestamps=request.timestamps,
+            temperatures_C=request.temperatures_c,
+            initial_potency=request.initial_potency,
+            n_mc_samples=request.n_mc_samples,
+            logger_accuracy_C=request.logger_accuracy_c,
+            seed=request.seed,
+        )
+        return to_fhir_observation(
+            result,
+            immunization_reference=request.immunization_reference,
+            effective_timestamp=request.timestamps[-1],
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid export request: {str(e)}",
+        )
+    except Exception as e:
+        logger.error("FHIR export failed: %s", type(e).__name__)
+        raise HTTPException(
+            status_code=400,
+            detail="Export failed: internal error",
+        )
 
 
 @app.get("/vaccines", response_model=VaccinesResponse, tags=["metadata"])
