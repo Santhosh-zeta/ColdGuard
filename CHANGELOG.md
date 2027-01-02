@@ -6,6 +6,9 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+- Hosted web app: plain-language "?" tooltips for MKT, the 90% interval and "Chance it meets the minimum", operable by tap or keyboard and exposed to screen readers (#214).
+
 ### Fixed
 - CSV import now converts Fahrenheit readings to Celsius and warns once per file (#58).
 
