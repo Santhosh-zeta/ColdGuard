@@ -6,7 +6,7 @@ services:
     # Example: docker compose run --rm cli -i data/raw/demo_dpt_power_outage.csv -v DPT
   api:
     build: .
-    entrypoint: ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    entrypoint: ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]
     ports:
       # Loopback only: the API has no authentication. Put an authenticating
       # reverse proxy in front before exposing it.
