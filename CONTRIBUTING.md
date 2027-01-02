@@ -13,6 +13,7 @@ Thank you for helping. ColdGuard estimates vaccine potency after cold-chain excu
 - [Review and response times](#review-and-response-times)
 - [Staying in sync with main](#staying-in-sync-with-main)
 - [AI usage policy](#ai-usage-policy)
+- [Research paper authorship](#research-paper-authorship)
 - [Getting help](#getting-help)
 
 ---
@@ -290,6 +291,16 @@ These rules apply to everyone, including WOCS participants. Contributors who kno
 
 ---
 
+## Research paper authorship
+
+Contributors who write sections of the ColdGuard paper, analyse simulation or validation results, or prepare figures or tables will be listed as co-authors.
+
+Contributors who add or verify vaccine kinetic parameters will be acknowledged in the paper.
+
+To contribute, comment on [issue #99](https://github.com/Santhosh-zeta/ColdGuard/issues/99) with the section you would like to work on. Keep each pull request focused on one section.
+
+---
+
 ## Getting help
 
 - Questions about an issue: comment on the issue.
@@ -297,4 +308,4 @@ These rules apply to everyone, including WOCS participants. Contributors who kno
 - Design and invariants: [ARCHITECTURE.md](ARCHITECTURE.md), [docs/SCIENCE.md](docs/SCIENCE.md) and the [ADRs](docs/adr/README.md).
 - Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-Contributors are credited in the [changelog](CHANGELOG.md) entry for their change and in the GitHub contributors graph. People who add or verify kinetic parameters will be acknowledged in the research paper.
+Contributors are credited in the [changelog](CHANGELOG.md) entry for their change and in the GitHub contributors graph.
