@@ -264,9 +264,53 @@ ColdGuard is a [Winter of Code Social](https://github.com/Santhosh-zeta/ColdGuar
 
 The full path from fork to merged PR, including the exact checks CI runs, is in [CONTRIBUTING.md](CONTRIBUTING.md). Questions go to [Discussions](https://github.com/Santhosh-zeta/ColdGuard/discussions). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security problems privately as described in [SECURITY.md](SECURITY.md).
 
-<a href="https://github.com/Santhosh-zeta/ColdGuard/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=Santhosh-zeta/ColdGuard" alt="ColdGuard contributors" />
-</a>
+## Contributors
+
+Thanks to everyone who contributes to ColdGuard. [Contribution key](https://allcontributors.org/docs/en/emoji-key)
+
+<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- prettier-ignore-start -->
+<!-- markdownlint-disable -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/anavshukla2004"><img src="https://avatars.githubusercontent.com/u/160575822?v=4&size=64" width="64px" height="64px" alt="anavshukla2004"/><br /><sub><b>anavshukla2004</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=anavshukla2004" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/Santhosh-zeta/ColdGuard/commit/0fffefa964a8293f43a3773111b7e6db5e5203bb"><img src="https://avatars.githubusercontent.com/u/101915083?v=4&size=64" width="64px" height="64px" alt="bfs2021"/><br /><sub><b>bfs2021</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=bfs2021" title="Code">💻</a> <a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=bfs2021" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/Chirudeva-Reddy"><img src="https://avatars.githubusercontent.com/u/189002530?v=4&size=64" width="64px" height="64px" alt="Chirudeva-Reddy"/><br /><sub><b>Chirudeva-Reddy</b></sub></a><br /><a href="#translation-Chirudeva-Reddy" title="Translation">🌍</a> <a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=Chirudeva-Reddy" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/dropwinggroups"><img src="https://avatars.githubusercontent.com/u/265299793?v=4&size=64" width="64px" height="64px" alt="dropwinggroups"/><br /><sub><b>dropwinggroups</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/pulls?q=is%3Apr+reviewed-by%3Adropwinggroups" title="Reviewed Pull Requests">👀</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/gndakota"><img src="https://avatars.githubusercontent.com/u/23479105?v=4&size=64" width="64px" height="64px" alt="gndakota"/><br /><sub><b>gndakota</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=gndakota" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/jdotc1"><img src="https://avatars.githubusercontent.com/u/138259519?v=4&size=64" width="64px" height="64px" alt="jdotc1"/><br /><sub><b>jdotc1</b></sub></a><br /><a href="#infra-jdotc1" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/jeelthacker1"><img src="https://avatars.githubusercontent.com/u/61545145?v=4&size=64" width="64px" height="64px" alt="jeelthacker1"/><br /><sub><b>jeelthacker1</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=jeelthacker1" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/koliashwin"><img src="https://avatars.githubusercontent.com/u/63775329?v=4&size=64" width="64px" height="64px" alt="koliashwin"/><br /><sub><b>koliashwin</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=koliashwin" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/ktwu1997"><img src="https://avatars.githubusercontent.com/u/136313490?v=4&size=64" width="64px" height="64px" alt="ktwu1997"/><br /><sub><b>ktwu1997</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=ktwu1997" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/lahari2506"><img src="https://avatars.githubusercontent.com/u/237686047?v=4&size=64" width="64px" height="64px" alt="lahari2506"/><br /><sub><b>lahari2506</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=lahari2506" title="Code">💻</a> <a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=lahari2506" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/MM071022"><img src="https://avatars.githubusercontent.com/u/289144926?v=4&size=64" width="64px" height="64px" alt="MM071022"/><br /><sub><b>MM071022</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=MM071022" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/Mr45401"><img src="https://avatars.githubusercontent.com/u/185895283?v=4&size=64" width="64px" height="64px" alt="Mr45401"/><br /><sub><b>Mr45401</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=Mr45401" title="Code">💻</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/Nandaninaulaa"><img src="https://avatars.githubusercontent.com/u/159722679?v=4&size=64" width="64px" height="64px" alt="Nandaninaulaa"/><br /><sub><b>Nandaninaulaa</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=Nandaninaulaa" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/nanjundachitra100-del"><img src="https://avatars.githubusercontent.com/u/249452412?v=4&size=64" width="64px" height="64px" alt="nanjundachitra100-del"/><br /><sub><b>nanjundachitra100-del</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=nanjundachitra100-del" title="Code">💻</a> <a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=nanjundachitra100-del" title="Documentation">📖</a> <a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=nanjundachitra100-del" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/NansKong"><img src="https://avatars.githubusercontent.com/u/142072744?v=4&size=64" width="64px" height="64px" alt="NansKong"/><br /><sub><b>NansKong</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=NansKong" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/palashkuchroo"><img src="https://avatars.githubusercontent.com/u/41935904?v=4&size=64" width="64px" height="64px" alt="palashkuchroo"/><br /><sub><b>palashkuchroo</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=palashkuchroo" title="Tests">⚠️</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/Phantom6Paradise7"><img src="https://avatars.githubusercontent.com/u/246823359?v=4&size=64" width="64px" height="64px" alt="Phantom6Paradise7"/><br /><sub><b>Phantom6Paradise7</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=Phantom6Paradise7" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/pkray2012"><img src="https://avatars.githubusercontent.com/u/262010918?v=4&size=64" width="64px" height="64px" alt="pkray2012"/><br /><sub><b>pkray2012</b></sub></a><br /><a href="#translation-pkray2012" title="Translation">🌍</a> <a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=pkray2012" title="Tests">⚠️</a></td>
+    </tr>
+    <tr>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/Santhosh-zeta"><img src="https://avatars.githubusercontent.com/u/222962727?v=4&size=64" width="64px" height="64px" alt="Santhosh-zeta"/><br /><sub><b>Santhosh-zeta</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=Santhosh-zeta" title="Code">💻</a> <a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=Santhosh-zeta" title="Documentation">📖</a> <a href="#translation-Santhosh-zeta" title="Translation">🌍</a> <a href="https://github.com/Santhosh-zeta/ColdGuard/pulls?q=is%3Apr+reviewed-by%3ASanthosh-zeta" title="Reviewed Pull Requests">👀</a> <a href="#maintenance-Santhosh-zeta" title="Maintenance">🚧</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/sanyagilhotra"><img src="https://avatars.githubusercontent.com/u/94508569?v=4&size=64" width="64px" height="64px" alt="sanyagilhotra"/><br /><sub><b>sanyagilhotra</b></sub></a><br /><a href="#translation-sanyagilhotra" title="Translation">🌍</a> <a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=sanyagilhotra" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/sonuraj-dev"><img src="https://avatars.githubusercontent.com/u/186015891?v=4&size=64" width="64px" height="64px" alt="sonuraj-dev"/><br /><sub><b>sonuraj-dev</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=sonuraj-dev" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/SynthReaper"><img src="https://avatars.githubusercontent.com/u/197953498?v=4&size=64" width="64px" height="64px" alt="SynthReaper"/><br /><sub><b>SynthReaper</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=SynthReaper" title="Code">💻</a></td>
+      <td align="center" valign="top" width="16.66%"><a href="https://github.com/YASWANTH1976"><img src="https://avatars.githubusercontent.com/u/140506928?v=4&size=64" width="64px" height="64px" alt="YASWANTH1976"/><br /><sub><b>YASWANTH1976</b></sub></a><br /><a href="https://github.com/Santhosh-zeta/ColdGuard/commits?author=YASWANTH1976" title="Documentation">📖</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- markdownlint-restore -->
+<!-- prettier-ignore-end -->
+
+<!-- ALL-CONTRIBUTORS-LIST:END -->
 
 ## Scientific references
 

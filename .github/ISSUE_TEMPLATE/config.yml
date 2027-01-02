@@ -7,6 +7,9 @@ contact_links:
   - name: Ask a question or share an idea
     url: https://github.com/Santhosh-zeta/ColdGuard/discussions
     about: Questions, ideas and discussion of the science (parameters, validation data, uncertainty) go in GitHub Discussions.
+  - name: Get help with ColdGuard
+    url: https://github.com/Santhosh-zeta/ColdGuard/blob/main/SUPPORT.md
+    about: Find where to ask questions, report bugs and check typical response times.
   - name: Find an issue to work on (WOCS)
     url: https://github.com/Santhosh-zeta/ColdGuard/blob/main/CONTRIBUTING.md#picking-and-claiming-an-issue-wocs
     about: How levels work, how to claim an issue and how to get your first PR merged.

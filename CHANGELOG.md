@@ -6,6 +6,9 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+- Support and governance guides, a contributor table in the README and a research paper authorship policy (#100).
+
 ### Fixed
 - CSV import now converts Fahrenheit readings to Celsius and warns once per file (#58).
 
