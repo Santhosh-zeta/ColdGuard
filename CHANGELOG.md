@@ -6,6 +6,9 @@ All notable changes to ColdGuard are documented here. Format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+- Reproducible cost-weighted decision threshold and ±10% Ea sensitivity analysis with generated tables (#79).
+
 ### Fixed
 - CSV import now converts Fahrenheit readings to Celsius and warns once per file (#58).
 
