@@ -14,7 +14,8 @@ A FastAPI service that wraps the Python engine. It accepts a temperature log and
 - Base URL (local): `http://localhost:8000`
 - Interactive docs (Swagger UI): `http://localhost:8000/docs`
 - OpenAPI schema: `http://localhost:8000/openapi.json`
-- Authentication: none. The service is intended for self-hosting on a trusted network. Put it behind a reverse proxy with authentication before exposing it publicly.
+- Authentication: none in this base revision. Optional bearer authentication is provided separately in PR #196; keep unauthenticated instances behind a trusted, authenticating reverse proxy.
+- Request limits: configurable whole-body byte limit (HTTP 413) and aggregate Monte Carlo work cap (HTTP 422).
 - Content type: `application/json` for all request bodies and responses.
 
 ## Running the server
@@ -47,6 +48,47 @@ Quick check that the server is up:
 curl http://localhost:8000/health
 # {"status":"ok","version":"0.2.1"}
 ```
+
+## Self-hosted request-body and compute limits
+
+This API rejects oversized HTTP request bodies **before JSON parsing**.
+A declared `Content-Length` above the limit is rejected immediately;
+chunked streams and underreported lengths are also counted and rejected.
+Body buffering never deliberately exceeds the configured cap before
+calling FastAPI. A rejected request returns HTTP 413 with a JSON `detail`
+message. The cap applies to all HTTP endpoints and is independent of the
+existing `MAX_READINGS` and `MAX_CSV_CHARS` per-field validation.
+
+Compute protection separately caps the approximate Monte Carlo workload:
+
+- `/analyse` and `/export/dhis2`: `n_mc_samples × timestamps.length`
+- `/batch-analyse` and `/jobs`: `n_mc_samples × sum(CSV data rows across all items)`
+
+If this aggregate exceeds the configured budget, FastAPI returns HTTP
+422 with a message naming `COLDGUARD_MAX_MC_WORK`. CSV row counts are
+estimated before any analysis or asynchronous job is submitted. Malformed
+CSV remains subject to the existing per-item errors.
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `COLDGUARD_MAX_REQUEST_BODY_BYTES` | `10485760` (10 MiB) | Maximum total HTTP request body, not per field |
+| `COLDGUARD_MAX_MC_WORK` | `25000000` | Maximum Monte Carlo samples × readings per request |
+
+Set both variables to **positive integers** before starting the API:
+
+```bash
+export COLDGUARD_MAX_REQUEST_BODY_BYTES=10485760
+export COLDGUARD_MAX_MC_WORK=25000000
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+These guards are designed to reduce accidental and deliberate resource
+exhaustion, but they do not enforce limits on simultaneous requests or
+supply authentication. Configure authentication (PR #196), network access,
+rate limiting, and reverse-proxy request limits separately before exposing
+a self-hosted instance.
+
+---
 
 ## Endpoints
 

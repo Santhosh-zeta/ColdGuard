@@ -25,6 +25,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from api.jobs import JobManager, JobQueueFullError
+from api.request_limits import (
+    RequestBodyLimitMiddleware, count_csv_readings, enforce_mc_work_limit,
+)
 from core import __version__
 from core.export import to_dhis2_payload
 from core.utils import parse_csv_text, parse_timezone, run_analysis
@@ -41,6 +44,8 @@ app = FastAPI(
     description="Kinetic-Bayesian vaccine potency estimator",
     version=__version__,
 )
+
+app.add_middleware(RequestBodyLimitMiddleware)
 
 
 # Request/Response models
@@ -93,6 +98,7 @@ class AnalysisRequest(BaseModel):
     def validate_match(self):
         if len(self.timestamps) != len(self.temperatures_c):
             raise ValueError("timestamps and temperatures_c must have matching lengths")
+        enforce_mc_work_limit(self.n_mc_samples, len(self.timestamps))
         return self
 
 
@@ -241,6 +247,12 @@ class BatchRequest(BaseModel):
     def validate_tz(cls, v):
         parse_timezone(v)
         return v
+
+    @model_validator(mode="after")
+    def validate_total_work(self):
+        readings = sum(count_csv_readings(item.csv_data) for item in self.batch)
+        enforce_mc_work_limit(self.n_mc_samples, readings)
+        return self
 
 
 class BatchResponse(BaseModel):
