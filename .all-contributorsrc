@@ -1,0 +1,232 @@
+{
+  "projectName": "ColdGuard",
+  "projectOwner": "Santhosh-zeta",
+  "repoType": "github",
+  "repoHost": "https://github.com",
+  "files": [
+    "README.md"
+  ],
+  "imageSize": 64,
+  "contributorsPerLine": 6,
+  "commit": false,
+  "contributors": [
+    {
+      "login": "anavshukla2004",
+      "name": "anavshukla2004",
+      "avatar_url": "https://avatars.githubusercontent.com/u/160575822?v=4",
+      "profile": "https://github.com/anavshukla2004",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "bfs2021",
+      "name": "bfs2021",
+      "avatar_url": "https://avatars.githubusercontent.com/u/101915083?v=4",
+      "profile": "https://github.com/Santhosh-zeta/ColdGuard/commit/0fffefa964a8293f43a3773111b7e6db5e5203bb",
+      "contributions": [
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "Chirudeva-Reddy",
+      "name": "Chirudeva-Reddy",
+      "avatar_url": "https://avatars.githubusercontent.com/u/189002530?v=4",
+      "profile": "https://github.com/Chirudeva-Reddy",
+      "contributions": [
+        "translation",
+        "code"
+      ]
+    },
+    {
+      "login": "dropwinggroups",
+      "name": "dropwinggroups",
+      "avatar_url": "https://avatars.githubusercontent.com/u/265299793?v=4",
+      "profile": "https://github.com/dropwinggroups",
+      "contributions": [
+        "review"
+      ]
+    },
+    {
+      "login": "gndakota",
+      "name": "gndakota",
+      "avatar_url": "https://avatars.githubusercontent.com/u/23479105?v=4",
+      "profile": "https://github.com/gndakota",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "jdotc1",
+      "name": "jdotc1",
+      "avatar_url": "https://avatars.githubusercontent.com/u/138259519?v=4",
+      "profile": "https://github.com/jdotc1",
+      "contributions": [
+        "infra"
+      ]
+    },
+    {
+      "login": "jeelthacker1",
+      "name": "jeelthacker1",
+      "avatar_url": "https://avatars.githubusercontent.com/u/61545145?v=4",
+      "profile": "https://github.com/jeelthacker1",
+      "contributions": [
+        "doc"
+      ]
+    },
+    {
+      "login": "koliashwin",
+      "name": "koliashwin",
+      "avatar_url": "https://avatars.githubusercontent.com/u/63775329?v=4",
+      "profile": "https://github.com/koliashwin",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "ktwu1997",
+      "name": "ktwu1997",
+      "avatar_url": "https://avatars.githubusercontent.com/u/136313490?v=4",
+      "profile": "https://github.com/ktwu1997",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "lahari2506",
+      "name": "lahari2506",
+      "avatar_url": "https://avatars.githubusercontent.com/u/237686047?v=4",
+      "profile": "https://github.com/lahari2506",
+      "contributions": [
+        "code",
+        "test"
+      ]
+    },
+    {
+      "login": "MM071022",
+      "name": "MM071022",
+      "avatar_url": "https://avatars.githubusercontent.com/u/289144926?v=4",
+      "profile": "https://github.com/MM071022",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "Mr45401",
+      "name": "Mr45401",
+      "avatar_url": "https://avatars.githubusercontent.com/u/185895283?v=4",
+      "profile": "https://github.com/Mr45401",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "Nandaninaulaa",
+      "name": "Nandaninaulaa",
+      "avatar_url": "https://avatars.githubusercontent.com/u/159722679?v=4",
+      "profile": "https://github.com/Nandaninaulaa",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "nanjundachitra100-del",
+      "name": "nanjundachitra100-del",
+      "avatar_url": "https://avatars.githubusercontent.com/u/249452412?v=4",
+      "profile": "https://github.com/nanjundachitra100-del",
+      "contributions": [
+        "code",
+        "doc",
+        "test"
+      ]
+    },
+    {
+      "login": "NansKong",
+      "name": "NansKong",
+      "avatar_url": "https://avatars.githubusercontent.com/u/142072744?v=4",
+      "profile": "https://github.com/NansKong",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "palashkuchroo",
+      "name": "palashkuchroo",
+      "avatar_url": "https://avatars.githubusercontent.com/u/41935904?v=4",
+      "profile": "https://github.com/palashkuchroo",
+      "contributions": [
+        "test"
+      ]
+    },
+    {
+      "login": "Phantom6Paradise7",
+      "name": "Phantom6Paradise7",
+      "avatar_url": "https://avatars.githubusercontent.com/u/246823359?v=4",
+      "profile": "https://github.com/Phantom6Paradise7",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "pkray2012",
+      "name": "pkray2012",
+      "avatar_url": "https://avatars.githubusercontent.com/u/262010918?v=4",
+      "profile": "https://github.com/pkray2012",
+      "contributions": [
+        "translation",
+        "test"
+      ]
+    },
+    {
+      "login": "Santhosh-zeta",
+      "name": "Santhosh-zeta",
+      "avatar_url": "https://avatars.githubusercontent.com/u/222962727?v=4",
+      "profile": "https://github.com/Santhosh-zeta",
+      "contributions": [
+        "code",
+        "doc",
+        "translation",
+        "review",
+        "maintenance"
+      ]
+    },
+    {
+      "login": "sanyagilhotra",
+      "name": "sanyagilhotra",
+      "avatar_url": "https://avatars.githubusercontent.com/u/94508569?v=4",
+      "profile": "https://github.com/sanyagilhotra",
+      "contributions": [
+        "translation",
+        "doc"
+      ]
+    },
+    {
+      "login": "sonuraj-dev",
+      "name": "sonuraj-dev",
+      "avatar_url": "https://avatars.githubusercontent.com/u/186015891?v=4",
+      "profile": "https://github.com/sonuraj-dev",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "SynthReaper",
+      "name": "SynthReaper",
+      "avatar_url": "https://avatars.githubusercontent.com/u/197953498?v=4",
+      "profile": "https://github.com/SynthReaper",
+      "contributions": [
+        "code"
+      ]
+    },
+    {
+      "login": "YASWANTH1976",
+      "name": "YASWANTH1976",
+      "avatar_url": "https://avatars.githubusercontent.com/u/140506928?v=4",
+      "profile": "https://github.com/YASWANTH1976",
+      "contributions": [
+        "doc"
+      ]
+    }
+  ]
+}
