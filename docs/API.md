@@ -541,6 +541,8 @@ Each element of `segment_attribution` is a dict:
 
 Parse a CSV (a path or an open file object) with a `timestamp` column (ISO 8601 or Unix seconds; `ts`, `time` and `datetime` also work) and a temperature column (`temperature_celsius`, or any name containing `temp`). Naive timestamps (without an explicit UTC offset) are interpreted in `tz` (default `"Asia/Kolkata"`). Comma, semicolon, tab and pipe delimiters, decimal commas, a UTF-8 BOM and cp1252 files are handled. Raises `ValueError` with the columns found or the offending row.
 
+An explicit `temperature_celsius` column takes priority, even if `temp_f` comes first. Otherwise, the first matching temperature column is used. If its header indicates Fahrenheit (for example `temp_f`, `Temp (F)`, `temperature_degF` or `°F`), the parser converts the readings to Celsius and emits one `UserWarning` per file.
+
 ### `parse_json_log(data_dict, tz="Asia/Kolkata") -> (timestamps, temperatures_C)`
 
 Parse a dict (for example loaded from JSON) with parallel lists:
