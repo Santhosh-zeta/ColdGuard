@@ -26,6 +26,22 @@ Add one operational override in Python (`core/decision.py`): if `logging_gaps` c
 
 ## Consequences
 
+### Cost-weighted analysis update (2027-01-02)
+
+The reproducible synthetic analysis in
+[`simulation/threshold_cost_analysis.py`](../../simulation/threshold_cost_analysis.py)
+and its generated tables in [`simulation/results/`](../../simulation/results/threshold_cost_summary.md)
+evaluated threshold pairs across 90 shared scenarios, multiple asymmetric
+cost ratios, review costs and ±10% Ea cases. The scenario set showed different
+false-discard and disposition rates by vaccine. The apparent lowest-cost
+thresholds were sensitive to the selected cost assumptions and discrete
+synthetic sample; costs are not calibrated to a health system and scenarios
+are not clinical validation data. Accordingly, this analysis does not justify
+a production threshold change. Keep 0.90/0.70 pending real assay validation,
+larger studies and locally justified cost inputs. Ea sensitivity recalculates
+A to preserve the specified shelf life at each vaccine's reference
+temperature.
+
 ### Positive
 
 - Conservative on patient safety (requires >90% probability before recommending `USE`) while creating a `70%-90%` buffer (`INVESTIGATE`) to avoid unnecessary wastage.
