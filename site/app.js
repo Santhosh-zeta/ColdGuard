@@ -2,6 +2,15 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// One-sentence plain-language explanations for the three result terms.
+const TOOLTIPS = {
+  chance: "How likely the vaccine still meets the minimum potency, based on the temperature log.",
+  mkt: "MKT is one temperature that sums up the warming effect of the whole log.",
+  interval: "The range where the true potency is likely to fall in 9 out of 10 similar cases.",
+};
+const tip = (key, label) =>
+  `<span class="term">${esc(label)}<button class="tip" type="button" data-tip="${key}" aria-label="Explain ${esc(label)}" aria-expanded="false" aria-controls="tip-${key}">?</button><span class="tip-box" id="tip-${key}" role="tooltip" hidden>${esc(TOOLTIPS[key])}</span></span>`;
+
 const SAMPLES = [
   ["demo_dpt_power_outage.csv", "DPT · 9-hour power outage", "DPT"],
   ["normal_cold_storage.csv", "Normal 2–8 °C storage", "MMR"],
@@ -149,13 +158,13 @@ function renderResult(r) {
     </div>
     <div class="stats">
       <div><b>${pct(d.estimated_potency_pct)}</b><span>Estimated potency</span></div>
-      <div><b>${d.confidence >= 0.9995 ? "&gt;99.9%" : d.confidence <= 0.0005 ? "&lt;0.1%" : pct(100 * d.confidence)}</b><span>Chance it meets the minimum</span></div>
-      <div><b>${Number(r.mkt_C).toFixed(1)} °C</b><span>Mean kinetic temperature</span></div>
+      <div><b>${d.confidence >= 0.9995 ? "&gt;99.9%" : d.confidence <= 0.0005 ? "&lt;0.1%" : pct(100 * d.confidence)}</b><span>${tip("chance", "Chance it meets the minimum")}</span></div>
+      <div><b>${Number(r.mkt_C).toFixed(1)} °C</b><span>${tip("mkt", "Mean kinetic temperature (MKT)")}</span></div>
       <div><b>${hours.toFixed(1)} h</b><span>Logged, ${r.n_readings} readings</span></div>
     </div>
     ${warns.map((w) => `<p class="warn">${esc(w)}</p>`).join("")}
     <div class="block">
-      <h4>Potency, with a 90% interval</h4>
+      <h4>${tip("interval", "Potency, with a 90% interval")}</h4>
       <div class="range" role="img" aria-label="Estimated potency ${pct(d.estimated_potency_pct)}, 90% interval ${pct(lo)} to ${pct(hi)}, minimum ${r.min_potency_pct}%">
         <div class="ci" style="left:${at(lo)};width:calc(${at(hi)} - ${at(lo)})"></div>
         <div class="th" style="left:${at(r.min_potency_pct)}"></div>
@@ -289,6 +298,28 @@ async function loadHistory() {
         <span><span class="pill p-${esc(a.decision)}">${esc(a.decision)}</span> ${pct(a.potency_pct)}</span></li>`).join("")
     : `<li class="hint">No saved checks yet.</li>`;
 }
+
+// Tooltips: native buttons work by tap and by keyboard (Enter/Space).
+function closeTooltips() {
+  document.querySelectorAll(".tip[aria-expanded='true']").forEach((btn) => {
+    btn.setAttribute("aria-expanded", "false");
+    const box = $(btn.getAttribute("aria-controls"));
+    if (box) box.hidden = true;
+  });
+}
+$("result").addEventListener("click", (e) => {
+  const btn = e.target.closest("button.tip");
+  if (!btn) {
+    if (!e.target.closest(".term")) closeTooltips();
+    return;
+  }
+  const open = btn.getAttribute("aria-expanded") !== "true";
+  closeTooltips();
+  btn.setAttribute("aria-expanded", String(open));
+  const box = $(btn.getAttribute("aria-controls"));
+  if (box) box.hidden = !open;
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTooltips(); });
 
 // ---------- events ----------
 $("file").addEventListener("change", (e) => e.target.files[0] && loadFile(e.target.files[0]));
